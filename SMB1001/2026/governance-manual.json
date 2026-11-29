@@ -1,0 +1,1119 @@
+{
+  "service": "governance-manual",
+  "description": "Manual governance and people controls, plus external TLS (1.5.0.0), which has no workload service in this set.",
+  "source": {
+    "repository": "https://github.com/directorcia/patron",
+    "branch": "master",
+    "commit": "5122c32c1c8d389a7c5c4797a0f72a93593d75ca",
+    "scripts": [
+      "smb1001/Export-SMB1001Controls.ps1",
+      "smb1001/export-smb1001devicecontrols.ps1"
+    ],
+    "note": "Text from Get-SMB1001OfficialControlCatalog, Get-SMB1001ControlIntent, Get-SMB1001ExporterAlignmentOverrides, Get-SMB1001ManualControlDefinitions, Get-SMB1001ControlDomain, and Get-SMB1001RemediationTemplate was produced by parsing those functions and calling them. Remediation objects use status GAP so the COMPLIANT status override does not rewrite them. Expected values that are buried in collection logic were read from the functions and written here."
+  },
+  "declaredGraphScopes": {
+    "Export-SMB1001Controls.ps1": [
+      "DeviceManagementConfiguration.Read.All",
+      "DeviceManagementApps.Read.All",
+      "DeviceManagementManagedDevices.Read.All",
+      "DeviceManagementServiceConfig.Read.All",
+      "Policy.Read.All",
+      "Application.Read.All",
+      "RoleManagement.Read.Directory",
+      "RoleManagement.Read.All",
+      "Organization.Read.All",
+      "Directory.Read.All",
+      "User.Read.All",
+      "Group.Read.All",
+      "SecurityEvents.Read.All",
+      "SharePointTenantSettings.Read.All",
+      "Reports.Read.All"
+    ],
+    "export-smb1001devicecontrols.ps1": [
+      "DeviceManagementConfiguration.Read.All",
+      "DeviceManagementApps.Read.All",
+      "DeviceManagementManagedDevices.Read.All",
+      "DeviceManagementServiceConfig.Read.All",
+      "RoleManagement.Read.Directory",
+      "Organization.Read.All",
+      "Directory.Read.All",
+      "User.Read.All",
+      "Group.Read.All",
+      "SecurityEvents.Read.All"
+    ]
+  },
+  "remediationStatusOverride": {
+    "statusMatch": "COMPLIANT|CAPABILITY_AVAILABLE",
+    "effect": "Get-SMB1001RemediationTemplate uses -match. NON_COMPLIANT and PARTIALLY_COMPLIANT also match COMPLIANT, so a failing result still receives the no-change text below. Objects in these files are the switch text, captured with status GAP.",
+    "primaryFix": "No immediate remediation required. Maintain current configuration and continue monitoring for drift.",
+    "userImpact": "No immediate end-user impact expected while control remains compliant.",
+    "effort": 10,
+    "rollback": "Not applicable while no remediation change is being applied.",
+    "manualOrReviewUserImpact": "Validation step required before enforcement: {StatusReason}"
+  },
+  "controlCount": 16,
+  "controls": [
+    {
+      "id": "1.5.0.0",
+      "name": "Enforce TLS (HTTPS) on All Public Websites",
+      "levels": [
+        "1.5.0.0"
+      ],
+      "domain": 1,
+      "intent": "Ensure secure transport standards (TLS/HTTPS) are enforced for external services.",
+      "intentKey": "1.5.0.0_TLS_HTTPS",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "1.5.0.0_TLS_HTTPS",
+      "exporterCheckName": "Enforce TLS (HTTPS) on All Public Websites",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "1.5.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "negotiated TLS protocol",
+          "expected": [
+            "TLS 1.2",
+            "TLS 1.3"
+          ],
+          "comparison": "contains",
+          "source": "Get-SMB1001TlsEndpointProbe TCP 443 to each public domain, 5000 ms connect timeout",
+          "notes": "Manual validation step. The collection function does not compare this value. The probe stores reachable, ssl_protocol, certificate subject, issuer, and not-after. It does not fail the control on protocol, cipher, hostname, or expiry. Domains whose names end with .onmicrosoft.com are skipped."
+        },
+        {
+          "name": "HSTS and weak ciphers",
+          "expected": null,
+          "comparison": "exists",
+          "source": "Manual validation step in Get-Domain1-TechnologyControls",
+          "notes": "Manual validation step. The collection function does not compare this value. The step requires HSTS and weak-cipher disablement. No header or cipher is probed."
+        }
+      ],
+      "requiredPermissions": [],
+      "remediation": {
+        "steps": [
+          "Enable HTTPS-only access and enforce TLS 1.2+ on all public endpoints, then renew and bind valid certificates.",
+          "Confirm only TLS 1.2 or TLS 1.3 is enabled on each public endpoint.",
+          "Validate certificate chain trust, hostname match, and expiry monitoring.",
+          "Review edge/web server policy for weak cipher disablement and HSTS.",
+          "Retain external scan or probe evidence per domain."
+        ],
+        "portalPath": "Public web service configuration (App Service / reverse proxy / load balancer) > TLS/SSL settings",
+        "script": {
+          "@odata.type": "#custom.externalValidation",
+          "validation_steps": [
+            "Confirm HTTPS redirect",
+            "Disable TLS 1.0/1.1",
+            "Install valid public certificate",
+            "Enable HSTS"
+          ],
+          "evidence_required": [
+            "SSL Labs report",
+            "Certificate expiry monitoring"
+          ]
+        },
+        "licence": [
+          "No specific Microsoft license requirement"
+        ],
+        "effort": 90,
+        "rollback": "Re-enable prior TLS protocol and certificate binding settings while investigating compatibility.",
+        "userImpact": "Clients using legacy TLS versions may fail to connect until upgraded."
+      },
+      "discrepancies": [
+        "Filed in governance-manual because the check is external website TLS and none of the workload service files own it.",
+        "The device script does not probe. It stores RequiredActions: Verify all public websites use HTTPS; Ensure TLS 1.2 or higher; Monitor certificate expiration; Configure HSTS headers. Status is MANUAL_VALIDATION_REQUIRED.",
+        "Supplemental findings use slightly different step wording (expiry alerting, HSTS and weak cipher disablement, store external scan evidence) when they refresh an existing 1.5.0.0 row."
+      ]
+    },
+    {
+      "id": "4.1.0.0",
+      "name": "Establish IT Policy Library",
+      "levels": [
+        "4.1.0.0"
+      ],
+      "domain": 4,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "4.1.0.0_Establish_IT_Policy_Library",
+      "exporterCheckName": "Establish IT Policy Library",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "4.1.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "documentary evidence",
+          "expected": null,
+          "comparison": "exists",
+          "source": "No Graph or Exchange request. Get-Domain4-GovernanceControls or Get-Domain5-PeopleControls.",
+          "notes": "EvidenceSamples is empty. ComplianceStatus is MANUAL_VALIDATION_REQUIRED. If the domain function did not emit the row, Add-SMB1001SupplementalFindings uses a slightly different evidence sentence for the same four-step review."
+        }
+      ],
+      "requiredPermissions": [],
+      "remediation": {
+        "steps": [
+          "Create and assign a policy that implements {ControlName}.",
+          "Interview control owner and gather current process documentation.",
+          "Verify the control exists, is approved, and has an assigned review cadence.",
+          "Collect dated evidence artifacts such as policies, plans, logs, and attestations.",
+          "Record gaps, remediation owner, and target completion date."
+        ],
+        "portalPath": "Microsoft Intune admin center > Endpoint security / Devices > Create or edit policy and assign to target groups",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 {ExporterCheckId} Remediation",
+          "description": "Remediation template for {ControlName}",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 45,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Targeted users/devices may receive new security controls and may be prompted to restart or re-authenticate."
+      },
+      "discrepancies": [
+        "Remediation does not match a specific switch case, so the template is a generic Intune device configuration: primary fix Create and assign a policy that implements {ControlName}, licence Microsoft Intune Plan 1, effort 45. That template does not describe a governance or training control.",
+        "The device script does not collect Domain 4 or Domain 5."
+      ]
+    },
+    {
+      "id": "4.2.0.0",
+      "name": "Publish Acceptable Use Policy",
+      "levels": [
+        "4.2.0.0"
+      ],
+      "domain": 4,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "4.2.0.0_Publish_Acceptable_Use_Policy",
+      "exporterCheckName": "Publish Acceptable Use Policy",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "4.2.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "documentary evidence",
+          "expected": null,
+          "comparison": "exists",
+          "source": "No Graph or Exchange request. Get-Domain4-GovernanceControls or Get-Domain5-PeopleControls.",
+          "notes": "EvidenceSamples is empty. ComplianceStatus is MANUAL_VALIDATION_REQUIRED. If the domain function did not emit the row, Add-SMB1001SupplementalFindings uses a slightly different evidence sentence for the same four-step review."
+        }
+      ],
+      "requiredPermissions": [],
+      "remediation": {
+        "steps": [
+          "Create and assign a policy that implements {ControlName}.",
+          "Interview control owner and gather current process documentation.",
+          "Verify the control exists, is approved, and has an assigned review cadence.",
+          "Collect dated evidence artifacts such as policies, plans, logs, and attestations.",
+          "Record gaps, remediation owner, and target completion date."
+        ],
+        "portalPath": "Microsoft Intune admin center > Endpoint security / Devices > Create or edit policy and assign to target groups",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 {ExporterCheckId} Remediation",
+          "description": "Remediation template for {ControlName}",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 45,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Targeted users/devices may receive new security controls and may be prompted to restart or re-authenticate."
+      },
+      "discrepancies": [
+        "Remediation does not match a specific switch case, so the template is a generic Intune device configuration: primary fix Create and assign a policy that implements {ControlName}, licence Microsoft Intune Plan 1, effort 45. That template does not describe a governance or training control.",
+        "The device script does not collect Domain 4 or Domain 5."
+      ]
+    },
+    {
+      "id": "4.3.0.0",
+      "name": "Incident Response Plan",
+      "levels": [
+        "4.3.0.0"
+      ],
+      "domain": 4,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "4.3.0.0_Incident_Response_Plan",
+      "exporterCheckName": "Incident Response Plan",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "4.3.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "documentary evidence",
+          "expected": null,
+          "comparison": "exists",
+          "source": "No Graph or Exchange request. Get-Domain4-GovernanceControls or Get-Domain5-PeopleControls.",
+          "notes": "EvidenceSamples is empty. ComplianceStatus is MANUAL_VALIDATION_REQUIRED. If the domain function did not emit the row, Add-SMB1001SupplementalFindings uses a slightly different evidence sentence for the same four-step review."
+        }
+      ],
+      "requiredPermissions": [],
+      "remediation": {
+        "steps": [
+          "Create and assign a policy that implements {ControlName}.",
+          "Interview control owner and gather current process documentation.",
+          "Verify the control exists, is approved, and has an assigned review cadence.",
+          "Collect dated evidence artifacts such as policies, plans, logs, and attestations.",
+          "Record gaps, remediation owner, and target completion date."
+        ],
+        "portalPath": "Microsoft Intune admin center > Endpoint security / Devices > Create or edit policy and assign to target groups",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 {ExporterCheckId} Remediation",
+          "description": "Remediation template for {ControlName}",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 45,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Targeted users/devices may receive new security controls and may be prompted to restart or re-authenticate."
+      },
+      "discrepancies": [
+        "Remediation does not match a specific switch case, so the template is a generic Intune device configuration: primary fix Create and assign a policy that implements {ControlName}, licence Microsoft Intune Plan 1, effort 45. That template does not describe a governance or training control.",
+        "The device script does not collect Domain 4 or Domain 5."
+      ]
+    },
+    {
+      "id": "4.4.0.0",
+      "name": "Obtain Cyber Insurance",
+      "levels": [
+        "4.4.0.0"
+      ],
+      "domain": 4,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "4.4.0.0_Obtain_Cyber_Insurance",
+      "exporterCheckName": "Obtain Cyber Insurance",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "4.4.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "documentary evidence",
+          "expected": null,
+          "comparison": "exists",
+          "source": "No Graph or Exchange request. Get-Domain4-GovernanceControls or Get-Domain5-PeopleControls.",
+          "notes": "EvidenceSamples is empty. ComplianceStatus is MANUAL_VALIDATION_REQUIRED. If the domain function did not emit the row, Add-SMB1001SupplementalFindings uses a slightly different evidence sentence for the same four-step review."
+        }
+      ],
+      "requiredPermissions": [],
+      "remediation": {
+        "steps": [
+          "Create and assign a policy that implements {ControlName}.",
+          "Interview control owner and gather current process documentation.",
+          "Verify the control exists, is approved, and has an assigned review cadence.",
+          "Collect dated evidence artifacts such as policies, plans, logs, and attestations.",
+          "Record gaps, remediation owner, and target completion date."
+        ],
+        "portalPath": "Microsoft Intune admin center > Endpoint security / Devices > Create or edit policy and assign to target groups",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 {ExporterCheckId} Remediation",
+          "description": "Remediation template for {ControlName}",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 45,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Targeted users/devices may receive new security controls and may be prompted to restart or re-authenticate."
+      },
+      "discrepancies": [
+        "Remediation does not match a specific switch case, so the template is a generic Intune device configuration: primary fix Create and assign a policy that implements {ControlName}, licence Microsoft Intune Plan 1, effort 45. That template does not describe a governance or training control.",
+        "The device script does not collect Domain 4 or Domain 5."
+      ]
+    },
+    {
+      "id": "4.5.0.0",
+      "name": "Create Business Continuity Plan",
+      "levels": [
+        "4.5.0.0"
+      ],
+      "domain": 4,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "4.5.0.0_Create_Business_Continuity_Plan",
+      "exporterCheckName": "Create Business Continuity Plan",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "4.5.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "documentary evidence",
+          "expected": null,
+          "comparison": "exists",
+          "source": "No Graph or Exchange request. Get-Domain4-GovernanceControls or Get-Domain5-PeopleControls.",
+          "notes": "EvidenceSamples is empty. ComplianceStatus is MANUAL_VALIDATION_REQUIRED. If the domain function did not emit the row, Add-SMB1001SupplementalFindings uses a slightly different evidence sentence for the same four-step review."
+        }
+      ],
+      "requiredPermissions": [],
+      "remediation": {
+        "steps": [
+          "Create and assign a policy that implements {ControlName}.",
+          "Interview control owner and gather current process documentation.",
+          "Verify the control exists, is approved, and has an assigned review cadence.",
+          "Collect dated evidence artifacts such as policies, plans, logs, and attestations.",
+          "Record gaps, remediation owner, and target completion date."
+        ],
+        "portalPath": "Microsoft Intune admin center > Endpoint security / Devices > Create or edit policy and assign to target groups",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 {ExporterCheckId} Remediation",
+          "description": "Remediation template for {ControlName}",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 45,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Targeted users/devices may receive new security controls and may be prompted to restart or re-authenticate."
+      },
+      "discrepancies": [
+        "Remediation does not match a specific switch case, so the template is a generic Intune device configuration: primary fix Create and assign a policy that implements {ControlName}, licence Microsoft Intune Plan 1, effort 45. That template does not describe a governance or training control.",
+        "The device script does not collect Domain 4 or Domain 5."
+      ]
+    },
+    {
+      "id": "4.6.0.0",
+      "name": "Maintain Asset Inventory",
+      "levels": [
+        "4.6.0.0"
+      ],
+      "domain": 4,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "4.6.0.0_Maintain_Asset_Inventory",
+      "exporterCheckName": "Maintain Asset Inventory",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "4.6.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "documentary evidence",
+          "expected": null,
+          "comparison": "exists",
+          "source": "No Graph or Exchange request. Get-Domain4-GovernanceControls or Get-Domain5-PeopleControls.",
+          "notes": "EvidenceSamples is empty. ComplianceStatus is MANUAL_VALIDATION_REQUIRED. If the domain function did not emit the row, Add-SMB1001SupplementalFindings uses a slightly different evidence sentence for the same four-step review."
+        }
+      ],
+      "requiredPermissions": [],
+      "remediation": {
+        "steps": [
+          "Create and assign a policy that implements {ControlName}.",
+          "Interview control owner and gather current process documentation.",
+          "Verify the control exists, is approved, and has an assigned review cadence.",
+          "Collect dated evidence artifacts such as policies, plans, logs, and attestations.",
+          "Record gaps, remediation owner, and target completion date."
+        ],
+        "portalPath": "Microsoft Intune admin center > Endpoint security / Devices > Create or edit policy and assign to target groups",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 {ExporterCheckId} Remediation",
+          "description": "Remediation template for {ControlName}",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 45,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Targeted users/devices may receive new security controls and may be prompted to restart or re-authenticate."
+      },
+      "discrepancies": [
+        "Remediation does not match a specific switch case, so the template is a generic Intune device configuration: primary fix Create and assign a policy that implements {ControlName}, licence Microsoft Intune Plan 1, effort 45. That template does not describe a governance or training control.",
+        "The device script does not collect Domain 4 or Domain 5."
+      ]
+    },
+    {
+      "id": "4.7.0.0",
+      "name": "Document Domain Registration",
+      "levels": [
+        "4.7.0.0"
+      ],
+      "domain": 4,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "4.7.0.0_Document_Domain_Registration",
+      "exporterCheckName": "Document Domain Registration",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "4.7.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "documentary evidence",
+          "expected": null,
+          "comparison": "exists",
+          "source": "No Graph or Exchange request. Get-Domain4-GovernanceControls or Get-Domain5-PeopleControls.",
+          "notes": "EvidenceSamples is empty. ComplianceStatus is MANUAL_VALIDATION_REQUIRED. If the domain function did not emit the row, Add-SMB1001SupplementalFindings uses a slightly different evidence sentence for the same four-step review."
+        }
+      ],
+      "requiredPermissions": [],
+      "remediation": {
+        "steps": [
+          "Create and assign a policy that implements {ControlName}.",
+          "Interview control owner and gather current process documentation.",
+          "Verify the control exists, is approved, and has an assigned review cadence.",
+          "Collect dated evidence artifacts such as policies, plans, logs, and attestations.",
+          "Record gaps, remediation owner, and target completion date."
+        ],
+        "portalPath": "Microsoft Intune admin center > Endpoint security / Devices > Create or edit policy and assign to target groups",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 {ExporterCheckId} Remediation",
+          "description": "Remediation template for {ControlName}",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 45,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Targeted users/devices may receive new security controls and may be prompted to restart or re-authenticate."
+      },
+      "discrepancies": [
+        "Remediation does not match a specific switch case, so the template is a generic Intune device configuration: primary fix Create and assign a policy that implements {ControlName}, licence Microsoft Intune Plan 1, effort 45. That template does not describe a governance or training control.",
+        "The device script does not collect Domain 4 or Domain 5."
+      ]
+    },
+    {
+      "id": "4.8.0.0",
+      "name": "Background Checks for Privileged Access",
+      "levels": [
+        "4.8.0.0"
+      ],
+      "domain": 4,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "4.8.0.0_Background_Checks_for_Privileged_Access",
+      "exporterCheckName": "Background Checks for Privileged Access",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "4.8.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "documentary evidence",
+          "expected": null,
+          "comparison": "exists",
+          "source": "No Graph or Exchange request. Get-Domain4-GovernanceControls or Get-Domain5-PeopleControls.",
+          "notes": "EvidenceSamples is empty. ComplianceStatus is MANUAL_VALIDATION_REQUIRED. If the domain function did not emit the row, Add-SMB1001SupplementalFindings uses a slightly different evidence sentence for the same four-step review."
+        }
+      ],
+      "requiredPermissions": [],
+      "remediation": {
+        "steps": [
+          "Create and assign a policy that implements {ControlName}.",
+          "Interview control owner and gather current process documentation.",
+          "Verify the control exists, is approved, and has an assigned review cadence.",
+          "Collect dated evidence artifacts such as policies, plans, logs, and attestations.",
+          "Record gaps, remediation owner, and target completion date."
+        ],
+        "portalPath": "Microsoft Intune admin center > Endpoint security / Devices > Create or edit policy and assign to target groups",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 {ExporterCheckId} Remediation",
+          "description": "Remediation template for {ControlName}",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 45,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Targeted users/devices may receive new security controls and may be prompted to restart or re-authenticate."
+      },
+      "discrepancies": [
+        "Remediation does not match a specific switch case, so the template is a generic Intune device configuration: primary fix Create and assign a policy that implements {ControlName}, licence Microsoft Intune Plan 1, effort 45. That template does not describe a governance or training control.",
+        "The device script does not collect Domain 4 or Domain 5."
+      ]
+    },
+    {
+      "id": "4.9.0.0",
+      "name": "Document Change Management",
+      "levels": [
+        "4.9.0.0"
+      ],
+      "domain": 4,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "4.9.0.0_Document_Change_Management",
+      "exporterCheckName": "Document Change Management",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "4.9.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "documentary evidence",
+          "expected": null,
+          "comparison": "exists",
+          "source": "No Graph or Exchange request. Get-Domain4-GovernanceControls or Get-Domain5-PeopleControls.",
+          "notes": "EvidenceSamples is empty. ComplianceStatus is MANUAL_VALIDATION_REQUIRED. If the domain function did not emit the row, Add-SMB1001SupplementalFindings uses a slightly different evidence sentence for the same four-step review."
+        }
+      ],
+      "requiredPermissions": [],
+      "remediation": {
+        "steps": [
+          "Create and assign a policy that implements {ControlName}.",
+          "Interview control owner and gather current process documentation.",
+          "Verify the control exists, is approved, and has an assigned review cadence.",
+          "Collect dated evidence artifacts such as policies, plans, logs, and attestations.",
+          "Record gaps, remediation owner, and target completion date."
+        ],
+        "portalPath": "Microsoft Intune admin center > Endpoint security / Devices > Create or edit policy and assign to target groups",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 {ExporterCheckId} Remediation",
+          "description": "Remediation template for {ControlName}",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 45,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Targeted users/devices may receive new security controls and may be prompted to restart or re-authenticate."
+      },
+      "discrepancies": [
+        "Remediation does not match a specific switch case, so the template is a generic Intune device configuration: primary fix Create and assign a policy that implements {ControlName}, licence Microsoft Intune Plan 1, effort 45. That template does not describe a governance or training control.",
+        "The device script does not collect Domain 4 or Domain 5."
+      ]
+    },
+    {
+      "id": "4.10.0.0",
+      "name": "Annual Security Assessment",
+      "levels": [
+        "4.10.0.0"
+      ],
+      "domain": 4,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "4.10.0.0_Annual_Security_Assessment",
+      "exporterCheckName": "Annual Security Assessment",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "4.10.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "documentary evidence",
+          "expected": null,
+          "comparison": "exists",
+          "source": "No Graph or Exchange request. Get-Domain4-GovernanceControls or Get-Domain5-PeopleControls.",
+          "notes": "EvidenceSamples is empty. ComplianceStatus is MANUAL_VALIDATION_REQUIRED. If the domain function did not emit the row, Add-SMB1001SupplementalFindings uses a slightly different evidence sentence for the same four-step review."
+        }
+      ],
+      "requiredPermissions": [],
+      "remediation": {
+        "steps": [
+          "Create and assign a policy that implements {ControlName}.",
+          "Interview control owner and gather current process documentation.",
+          "Verify the control exists, is approved, and has an assigned review cadence.",
+          "Collect dated evidence artifacts such as policies, plans, logs, and attestations.",
+          "Record gaps, remediation owner, and target completion date."
+        ],
+        "portalPath": "Microsoft Intune admin center > Endpoint security / Devices > Create or edit policy and assign to target groups",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 {ExporterCheckId} Remediation",
+          "description": "Remediation template for {ControlName}",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 45,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Targeted users/devices may receive new security controls and may be prompted to restart or re-authenticate."
+      },
+      "discrepancies": [
+        "Remediation does not match a specific switch case, so the template is a generic Intune device configuration: primary fix Create and assign a policy that implements {ControlName}, licence Microsoft Intune Plan 1, effort 45. That template does not describe a governance or training control.",
+        "The device script does not collect Domain 4 or Domain 5."
+      ]
+    },
+    {
+      "id": "5.1.0.0",
+      "name": "Security Awareness Training",
+      "levels": [
+        "5.1.0.0"
+      ],
+      "domain": 5,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "5.1.0.0_Security_Awareness_Training",
+      "exporterCheckName": "Security Awareness Training",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "5.1.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "documentary evidence",
+          "expected": null,
+          "comparison": "exists",
+          "source": "No Graph or Exchange request. Get-Domain4-GovernanceControls or Get-Domain5-PeopleControls.",
+          "notes": "EvidenceSamples is empty. ComplianceStatus is MANUAL_VALIDATION_REQUIRED. If the domain function did not emit the row, Add-SMB1001SupplementalFindings uses a slightly different evidence sentence for the same four-step review."
+        }
+      ],
+      "requiredPermissions": [],
+      "remediation": {
+        "steps": [
+          "Create and assign a policy that implements {ControlName}.",
+          "Confirm target population, cadence, and completion requirements for training or exercises.",
+          "Collect dated records for completion, simulation outcomes, or certification artifacts.",
+          "Validate remediation workflow for users who fail simulations or miss training.",
+          "Document responsible owner and next review date."
+        ],
+        "portalPath": "Microsoft Intune admin center > Endpoint security / Devices > Create or edit policy and assign to target groups",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 {ExporterCheckId} Remediation",
+          "description": "Remediation template for {ControlName}",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 45,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Targeted users/devices may receive new security controls and may be prompted to restart or re-authenticate."
+      },
+      "discrepancies": [
+        "Remediation does not match a specific switch case, so the template is a generic Intune device configuration: primary fix Create and assign a policy that implements {ControlName}, licence Microsoft Intune Plan 1, effort 45. That template does not describe a governance or training control.",
+        "The device script does not collect Domain 4 or Domain 5."
+      ]
+    },
+    {
+      "id": "5.1.1.0",
+      "name": "Phishing Simulation Campaign",
+      "levels": [
+        "5.1.1.0"
+      ],
+      "domain": 5,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "5.1.1.0_Phishing_Simulation_Campaign",
+      "exporterCheckName": "Phishing Simulation Campaign",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "5.1.1.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "documentary evidence",
+          "expected": null,
+          "comparison": "exists",
+          "source": "No Graph or Exchange request. Get-Domain4-GovernanceControls or Get-Domain5-PeopleControls.",
+          "notes": "EvidenceSamples is empty. ComplianceStatus is MANUAL_VALIDATION_REQUIRED. If the domain function did not emit the row, Add-SMB1001SupplementalFindings uses a slightly different evidence sentence for the same four-step review."
+        }
+      ],
+      "requiredPermissions": [],
+      "remediation": {
+        "steps": [
+          "Create and assign a policy that implements {ControlName}.",
+          "Confirm target population, cadence, and completion requirements for training or exercises.",
+          "Collect dated records for completion, simulation outcomes, or certification artifacts.",
+          "Validate remediation workflow for users who fail simulations or miss training.",
+          "Document responsible owner and next review date."
+        ],
+        "portalPath": "Microsoft Intune admin center > Endpoint security / Devices > Create or edit policy and assign to target groups",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 {ExporterCheckId} Remediation",
+          "description": "Remediation template for {ControlName}",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 45,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Targeted users/devices may receive new security controls and may be prompted to restart or re-authenticate."
+      },
+      "discrepancies": [
+        "Remediation does not match a specific switch case, so the template is a generic Intune device configuration: primary fix Create and assign a policy that implements {ControlName}, licence Microsoft Intune Plan 1, effort 45. That template does not describe a governance or training control.",
+        "The device script does not collect Domain 4 or Domain 5."
+      ]
+    },
+    {
+      "id": "5.2.0.0",
+      "name": "Incident Response Tabletop Exercise",
+      "levels": [
+        "5.2.0.0"
+      ],
+      "domain": 5,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "5.2.0.0_Incident_Response_Tabletop_Exercise",
+      "exporterCheckName": "Incident Response Tabletop Exercise",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "5.2.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "documentary evidence",
+          "expected": null,
+          "comparison": "exists",
+          "source": "No Graph or Exchange request. Get-Domain4-GovernanceControls or Get-Domain5-PeopleControls.",
+          "notes": "EvidenceSamples is empty. ComplianceStatus is MANUAL_VALIDATION_REQUIRED. If the domain function did not emit the row, Add-SMB1001SupplementalFindings uses a slightly different evidence sentence for the same four-step review."
+        }
+      ],
+      "requiredPermissions": [],
+      "remediation": {
+        "steps": [
+          "Create and assign a policy that implements {ControlName}.",
+          "Confirm target population, cadence, and completion requirements for training or exercises.",
+          "Collect dated records for completion, simulation outcomes, or certification artifacts.",
+          "Validate remediation workflow for users who fail simulations or miss training.",
+          "Document responsible owner and next review date."
+        ],
+        "portalPath": "Microsoft Intune admin center > Endpoint security / Devices > Create or edit policy and assign to target groups",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 {ExporterCheckId} Remediation",
+          "description": "Remediation template for {ControlName}",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 45,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Targeted users/devices may receive new security controls and may be prompted to restart or re-authenticate."
+      },
+      "discrepancies": [
+        "Remediation does not match a specific switch case, so the template is a generic Intune device configuration: primary fix Create and assign a policy that implements {ControlName}, licence Microsoft Intune Plan 1, effort 45. That template does not describe a governance or training control.",
+        "The device script does not collect Domain 4 or Domain 5."
+      ]
+    },
+    {
+      "id": "5.3.0.0",
+      "name": "Administrator Certifications",
+      "levels": [
+        "5.3.0.0"
+      ],
+      "domain": 5,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "5.3.0.0_Administrator_Certifications",
+      "exporterCheckName": "Administrator Certifications",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "5.3.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "documentary evidence",
+          "expected": null,
+          "comparison": "exists",
+          "source": "No Graph or Exchange request. Get-Domain4-GovernanceControls or Get-Domain5-PeopleControls.",
+          "notes": "EvidenceSamples is empty. ComplianceStatus is MANUAL_VALIDATION_REQUIRED. If the domain function did not emit the row, Add-SMB1001SupplementalFindings uses a slightly different evidence sentence for the same four-step review."
+        }
+      ],
+      "requiredPermissions": [],
+      "remediation": {
+        "steps": [
+          "Create and assign a policy that implements {ControlName}.",
+          "Confirm target population, cadence, and completion requirements for training or exercises.",
+          "Collect dated records for completion, simulation outcomes, or certification artifacts.",
+          "Validate remediation workflow for users who fail simulations or miss training.",
+          "Document responsible owner and next review date."
+        ],
+        "portalPath": "Microsoft Intune admin center > Endpoint security / Devices > Create or edit policy and assign to target groups",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 {ExporterCheckId} Remediation",
+          "description": "Remediation template for {ControlName}",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 45,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Targeted users/devices may receive new security controls and may be prompted to restart or re-authenticate."
+      },
+      "discrepancies": [
+        "Remediation does not match a specific switch case, so the template is a generic Intune device configuration: primary fix Create and assign a policy that implements {ControlName}, licence Microsoft Intune Plan 1, effort 45. That template does not describe a governance or training control.",
+        "The device script does not collect Domain 4 or Domain 5."
+      ]
+    },
+    {
+      "id": "5.4.0.0",
+      "name": "Security Training Records",
+      "levels": [
+        "5.4.0.0"
+      ],
+      "domain": 5,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "5.4.0.0_Security_Training_Records",
+      "exporterCheckName": "Security Training Records",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "5.4.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "documentary evidence",
+          "expected": null,
+          "comparison": "exists",
+          "source": "No Graph or Exchange request. Get-Domain4-GovernanceControls or Get-Domain5-PeopleControls.",
+          "notes": "EvidenceSamples is empty. ComplianceStatus is MANUAL_VALIDATION_REQUIRED. If the domain function did not emit the row, Add-SMB1001SupplementalFindings uses a slightly different evidence sentence for the same four-step review."
+        }
+      ],
+      "requiredPermissions": [],
+      "remediation": {
+        "steps": [
+          "Create and assign a policy that implements {ControlName}.",
+          "Confirm target population, cadence, and completion requirements for training or exercises.",
+          "Collect dated records for completion, simulation outcomes, or certification artifacts.",
+          "Validate remediation workflow for users who fail simulations or miss training.",
+          "Document responsible owner and next review date."
+        ],
+        "portalPath": "Microsoft Intune admin center > Endpoint security / Devices > Create or edit policy and assign to target groups",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 {ExporterCheckId} Remediation",
+          "description": "Remediation template for {ControlName}",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 45,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Targeted users/devices may receive new security controls and may be prompted to restart or re-authenticate."
+      },
+      "discrepancies": [
+        "Remediation does not match a specific switch case, so the template is a generic Intune device configuration: primary fix Create and assign a policy that implements {ControlName}, licence Microsoft Intune Plan 1, effort 45. That template does not describe a governance or training control.",
+        "The device script does not collect Domain 4 or Domain 5."
+      ]
+    }
+  ]
+}

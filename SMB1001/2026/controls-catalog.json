@@ -1,0 +1,997 @@
+{
+  "title": "SMB1001:2026 control catalog",
+  "description": "Official rows come from Get-SMB1001OfficialControlCatalog. Domain is Get-SMB1001ControlDomain. The scripts do not store a Bronze, Silver, Gold, Platinum, or Diamond certification tier, so levels repeats the control id. exporterOnlyChecks are script checks that are not catalog rows.",
+  "source": {
+    "repository": "https://github.com/directorcia/patron",
+    "branch": "master",
+    "commit": "5122c32c1c8d389a7c5c4797a0f72a93593d75ca",
+    "scripts": [
+      "smb1001/Export-SMB1001Controls.ps1",
+      "smb1001/export-smb1001devicecontrols.ps1"
+    ],
+    "note": "Text from Get-SMB1001OfficialControlCatalog, Get-SMB1001ControlIntent, Get-SMB1001ExporterAlignmentOverrides, Get-SMB1001ManualControlDefinitions, Get-SMB1001ControlDomain, and Get-SMB1001RemediationTemplate was produced by parsing those functions and calling them. Remediation objects use status GAP so the COMPLIANT status override does not rewrite them. Expected values that are buried in collection logic were read from the functions and written here."
+  },
+  "catalogTotal": 51,
+  "officialControlsCovered": 51,
+  "exporterOnlyCount": 10,
+  "controls": [
+    {
+      "id": "1.1.0.0",
+      "name": "Engage a Technical Support Specialist (MSP with GDAP)",
+      "levels": [
+        "1.1.0.0"
+      ],
+      "domain": 1,
+      "intent": "Limit privileged role exposure and validate controlled GDAP/admin role usage.",
+      "intentKey": "1.1.0.0_GDAP_MSP_Access",
+      "serviceFile": "entra-id.json",
+      "automated": true,
+      "assessmentMode": "threshold",
+      "exporterCheckId": "1.1.0.0_GDAP_MSP_Access",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "1.1.0.0"
+    },
+    {
+      "id": "1.2.0.0",
+      "name": "Install & Configure a Firewall",
+      "levels": [
+        "1.2.0.0"
+      ],
+      "domain": 1,
+      "intent": "Ensure endpoint firewall profiles are enforced across managed devices.",
+      "intentKey": "1.2.0.0_Firewall_Configuration",
+      "serviceFile": "defender.json",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "1.2.0.0_Firewall_Configuration",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "1.2.0.0"
+    },
+    {
+      "id": "1.3.0.0",
+      "name": "Install Anti-Virus on All Devices",
+      "levels": [
+        "1.3.0.0"
+      ],
+      "domain": 1,
+      "intent": "Require centrally managed anti-malware controls and Defender protection baselines.",
+      "intentKey": "1.3.0.0_AntiVirus_Defender",
+      "serviceFile": "defender.json",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "1.3.0.0_AntiVirus_Defender",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "1.3.0.0"
+    },
+    {
+      "id": "1.4.0.0",
+      "name": "Enable Automatic Software Updates (Patching)",
+      "levels": [
+        "1.4.0.0"
+      ],
+      "domain": 1,
+      "intent": "Enforce timely OS patching and update ring configuration for supported platforms.",
+      "intentKey": "1.4.0.0_Windows_Updates",
+      "serviceFile": "intune-devices.json",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "1.4.0.0_Windows_Updates",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "1.4.0.0"
+    },
+    {
+      "id": "1.5.0.0",
+      "name": "Enforce TLS (HTTPS) on All Public Websites",
+      "levels": [
+        "1.5.0.0"
+      ],
+      "domain": 1,
+      "intent": "Ensure secure transport standards (TLS/HTTPS) are enforced for external services.",
+      "intentKey": "1.5.0.0_TLS_HTTPS",
+      "serviceFile": "governance-manual.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "1.5.0.0_TLS_HTTPS",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "1.5.0.0"
+    },
+    {
+      "id": "1.6.0.0",
+      "name": "Ensure All Servers Are Updated and Patched",
+      "levels": [
+        "1.6.0.0"
+      ],
+      "domain": 1,
+      "intent": "Apply web/content filtering controls to reduce access to malicious or disallowed destinations.",
+      "intentKey": "1.6.0.0_Web_Filtering",
+      "serviceFile": "defender.json",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "1.6.0.0_Web_Filtering",
+      "alignment": "RELATED",
+      "supportsOfficialControlId": "1.6.0.0"
+    },
+    {
+      "id": "1.7.0.0",
+      "name": "Perform External Vulnerability Scanning",
+      "levels": [
+        "1.7.0.0"
+      ],
+      "domain": 1,
+      "intent": "Implement anti-spam, anti-malware, phishing, and safe-link style protections for email.",
+      "intentKey": "1.7.0.0_Email_Security",
+      "serviceFile": "defender.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "1.7.0.0_Email_Security",
+      "alignment": "RELATED",
+      "supportsOfficialControlId": "1.7.0.0"
+    },
+    {
+      "id": "1.8.0.0",
+      "name": "Encrypt Important Data at Rest",
+      "levels": [
+        "1.8.0.0"
+      ],
+      "domain": 1,
+      "intent": "Require disk encryption and recovery key governance for managed endpoints.",
+      "intentKey": "1.8.0.0_BitLocker_Encryption",
+      "serviceFile": "intune-devices.json",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "1.8.0.0_BitLocker_Encryption",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "1.8.0.0"
+    },
+    {
+      "id": "1.9.0.0",
+      "name": "Application Allow-Listing (Windows Defender Application Control)",
+      "levels": [
+        "1.9.0.0"
+      ],
+      "domain": 1,
+      "intent": "Restrict application execution to approved/trusted software controls.",
+      "intentKey": "1.9.0.0_Application_Control",
+      "serviceFile": "defender.json",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "1.9.0.0_Application_Control",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "1.9.0.0"
+    },
+    {
+      "id": "1.10.0.0",
+      "name": "Disable Office Macros",
+      "levels": [
+        "1.10.0.0"
+      ],
+      "domain": 1,
+      "intent": "Reduce macro/script abuse using hardened Office and ASR policy controls.",
+      "intentKey": "1.10.0.0_Office_Macro_Blocking",
+      "serviceFile": "defender.json",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "1.10.0.0_Office_Macro_ASR",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "1.10.0.0"
+    },
+    {
+      "id": "1.11.0.0",
+      "name": "User Application Hardening",
+      "levels": [
+        "1.11.0.0"
+      ],
+      "domain": 1,
+      "intent": "Apply secure browser configuration baselines and risky feature restrictions.",
+      "intentKey": "1.11.0.0_Browser_Hardening",
+      "serviceFile": "intune-devices.json",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "1.11.0.0_Browser_Hardening",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "1.11.0.0"
+    },
+    {
+      "id": "1.12.0.0",
+      "name": "Deploy Endpoint Detection & Response (EDR) Solution",
+      "levels": [
+        "1.12.0.0"
+      ],
+      "domain": 1,
+      "intent": "Ensure endpoint detection and response posture is enabled and centrally governed.",
+      "intentKey": "1.12.0.0_EDR_MDE",
+      "serviceFile": "defender.json",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "1.12.0.0_EDR_Defender_Endpoint",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "1.12.0.0"
+    },
+    {
+      "id": "2.1.0.0",
+      "name": "Deactivate Unused Accounts",
+      "levels": [
+        "2.1.0.0"
+      ],
+      "domain": 2,
+      "intent": "Enforce tenant-level password policy and resilient authentication defaults.",
+      "intentKey": "2.1.0.0_Password_Policy",
+      "serviceFile": "entra-id.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "2.1.0.0_Password_Policies",
+      "alignment": "RELATED",
+      "supportsOfficialControlId": "2.3.0.0"
+    },
+    {
+      "id": "2.2.0.0",
+      "name": "Remove Local Admin Rights from Standard Users",
+      "levels": [
+        "2.2.0.0"
+      ],
+      "domain": 2,
+      "intent": "Minimize local admin rights and enforce least-privilege device administration.",
+      "intentKey": "2.2.0.0_Local_Admin_Restrictions",
+      "serviceFile": "intune-devices.json",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "2.2.0.0_Local_Admin_Restrictions",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "2.2.0.0"
+    },
+    {
+      "id": "2.3.0.0",
+      "name": "Enforce Complex Passphrases",
+      "levels": [
+        "2.3.0.0"
+      ],
+      "domain": 2,
+      "intent": "Maintain controlled account lifecycle and privileged account governance.",
+      "intentKey": "2.3.0.0_Account_Management",
+      "serviceFile": "entra-id.json",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "2.3.0.0_Account_Management",
+      "alignment": "RELATED",
+      "supportsOfficialControlId": "2.1.0.0"
+    },
+    {
+      "id": "2.4.0.0",
+      "name": "Use Password Manager for Administrative Accounts",
+      "levels": [
+        "2.4.0.0"
+      ],
+      "domain": 2,
+      "intent": "Limit session persistence and enforce re-authentication controls.",
+      "intentKey": "2.4.0.0_Session_Management",
+      "serviceFile": "entra-id.json",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "2.4.0.0_Session_Management",
+      "alignment": "NONE",
+      "supportsOfficialControlId": null
+    },
+    {
+      "id": "2.5.0.0",
+      "name": "Implement MFA for All Users",
+      "levels": [
+        "2.5.0.0"
+      ],
+      "domain": 2,
+      "intent": "Require multifactor authentication with strong methods for relevant access paths.",
+      "intentKey": "2.5.0.0_MFA_Configuration",
+      "serviceFile": "entra-id.json",
+      "automated": false,
+      "assessmentMode": "hardcoded-compliant",
+      "exporterCheckId": "2.5.0.0_MFA_Configuration",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "2.5.0.0"
+    },
+    {
+      "id": "2.5.1.0",
+      "name": "Configure MFA for Administrators",
+      "levels": [
+        "2.5.1.0"
+      ],
+      "domain": 2,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "entra-id.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "2.5.1.0_Phishing_Resistant_MFA",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "2.5.1.0"
+    },
+    {
+      "id": "2.6.0.0",
+      "name": "Secure Privileged Access with Conditional Access",
+      "levels": [
+        "2.6.0.0"
+      ],
+      "domain": 2,
+      "intent": "Enforce risk-aware conditional access policies for identity and device posture.",
+      "intentKey": "2.6.0.0_Conditional_Access",
+      "serviceFile": "entra-id.json",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "2.6.0.0_Conditional_Access",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "2.6.0.0"
+    },
+    {
+      "id": "2.6.1.0",
+      "name": "Block Legacy Authentication",
+      "levels": [
+        "2.6.1.0"
+      ],
+      "domain": 2,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "entra-id.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "2.6.1.0_Block_Legacy_Authentication",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "2.6.1.0"
+    },
+    {
+      "id": "2.7.0.0",
+      "name": "Secure VPN Access with MFA",
+      "levels": [
+        "2.7.0.0"
+      ],
+      "domain": 2,
+      "intent": "Ensure device compliance policies are defined and evaluated for access decisions.",
+      "intentKey": "2.7.0.0_Device_Compliance",
+      "serviceFile": "intune-devices.json",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "2.7.0.0_Device_Compliance",
+      "alignment": "NONE",
+      "supportsOfficialControlId": null
+    },
+    {
+      "id": "2.8.0.0",
+      "name": "Implement Privileged Access Management (PIM/Key Vault)",
+      "levels": [
+        "2.8.0.0"
+      ],
+      "domain": 2,
+      "intent": "Govern enrollment pathways and enforce secure device onboarding.",
+      "intentKey": "2.8.0.0_Device_Enrollment",
+      "serviceFile": "intune-devices.json",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "2.8.0.0_Device_Enrollment",
+      "alignment": "NONE",
+      "supportsOfficialControlId": null
+    },
+    {
+      "id": "2.9.0.0",
+      "name": "Restrict User Permissions (Least Privilege)",
+      "levels": [
+        "2.9.0.0"
+      ],
+      "domain": 2,
+      "intent": "Apply baseline restriction policies that reduce endpoint attack surface.",
+      "intentKey": "2.9.0.0_Device_Restrictions",
+      "serviceFile": "intune-devices.json",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "2.9.0.0_Device_Restrictions",
+      "alignment": "RELATED",
+      "supportsOfficialControlId": "2.9.0.0"
+    },
+    {
+      "id": "2.9.1.0",
+      "name": "Review Administrative Group Memberships",
+      "levels": [
+        "2.9.1.0"
+      ],
+      "domain": 2,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "entra-id.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "2.9.1.0_Administrative_Group_Membership",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "2.9.1.0"
+    },
+    {
+      "id": "2.10.0.0",
+      "name": "Implement Account Lockout Policies",
+      "levels": [
+        "2.10.0.0"
+      ],
+      "domain": 2,
+      "intent": "Implement centralized mobile/device management policy governance.",
+      "intentKey": "2.10.0.0_Mobile_Device_Management",
+      "serviceFile": "intune-devices.json",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "2.10.0.0_Mobile_Device_Management",
+      "alignment": "NONE",
+      "supportsOfficialControlId": null
+    },
+    {
+      "id": "2.10.1.0",
+      "name": "Configure MFA for Remote Access (VPN)",
+      "levels": [
+        "2.10.1.0"
+      ],
+      "domain": 2,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "entra-id.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "2.10.1.0_MFA_for_Remote_Access",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "2.10.1.0"
+    },
+    {
+      "id": "2.11.0.0",
+      "name": "Enforce Email Security (Anti-Spam, Anti-Malware)",
+      "levels": [
+        "2.11.0.0"
+      ],
+      "domain": 2,
+      "intent": "Manage app deployment/protection policy controls for managed application data.",
+      "intentKey": "2.11.0.0_Application_Management",
+      "serviceFile": "intune-devices.json",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "2.11.0.0_Application_Management",
+      "alignment": "NONE",
+      "supportsOfficialControlId": null
+    },
+    {
+      "id": "2.11.1.0",
+      "name": "Enable Advanced Threat Protection (Safe Links and Safe Attachments)",
+      "levels": [
+        "2.11.1.0"
+      ],
+      "domain": 2,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "defender.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "2.11.1.0_Advanced_Threat_Protection_Method_Strictness",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "2.11.1.0"
+    },
+    {
+      "id": "2.12.0.0",
+      "name": "Configure SPF Records",
+      "levels": [
+        "2.12.0.0"
+      ],
+      "domain": 2,
+      "intent": "Ensure each accepted mail domain publishes valid SPF records for authorized sender infrastructure.",
+      "intentKey": "2.12.0.0_SPF_Records",
+      "serviceFile": "exchange-online.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "2.12.0.0_SPF_Records",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "2.12.0.0"
+    },
+    {
+      "id": "2.12.1.0",
+      "name": "Configure DKIM and DMARC",
+      "levels": [
+        "2.12.1.0"
+      ],
+      "domain": 2,
+      "intent": "Ensure each accepted mail domain has DKIM signing and DMARC policy with monitored enforcement.",
+      "intentKey": "2.12.1.0_DKIM_DMARC",
+      "serviceFile": "exchange-online.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "2.12.1.0_DKIM_DMARC",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "2.12.1.0"
+    },
+    {
+      "id": "3.1.0.0",
+      "name": "Deploy Microsoft 365 Backup Solution",
+      "levels": [
+        "3.1.0.0"
+      ],
+      "domain": 3,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "purview.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "3.1.0.0_Backup_Solution",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "3.1.0.0"
+    },
+    {
+      "id": "3.2.0.0",
+      "name": "Test Backup Restoration Regularly",
+      "levels": [
+        "3.2.0.0"
+      ],
+      "domain": 3,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "purview.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "3.2.0.0_Backup_Restore_Testing",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "3.2.0.0"
+    },
+    {
+      "id": "3.3.0.0",
+      "name": "Implement 30-Day Retention Policy",
+      "levels": [
+        "3.3.0.0"
+      ],
+      "domain": 3,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "purview.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "3.3.0.0_Backup_Retention",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "3.3.0.0"
+    },
+    {
+      "id": "3.4.0.0",
+      "name": "Document Recovery Procedures",
+      "levels": [
+        "3.4.0.0"
+      ],
+      "domain": 3,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "purview.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "3.4.0.0_Recovery_Procedures",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "3.4.0.0"
+    },
+    {
+      "id": "3.5.0.0",
+      "name": "Define and Document RTO/RPO",
+      "levels": [
+        "3.5.0.0"
+      ],
+      "domain": 3,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "purview.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "3.5.0.0_RTO_RPO",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "3.5.0.0"
+    },
+    {
+      "id": "3.6.0.0",
+      "name": "Implement Immutable Backup Storage",
+      "levels": [
+        "3.6.0.0"
+      ],
+      "domain": 3,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "purview.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "3.6.0.0_Immutable_Backup",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "3.6.0.0"
+    },
+    {
+      "id": "4.1.0.0",
+      "name": "Establish IT Policy Library",
+      "levels": [
+        "4.1.0.0"
+      ],
+      "domain": 4,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "governance-manual.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "4.1.0.0_Establish_IT_Policy_Library",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "4.1.0.0"
+    },
+    {
+      "id": "4.2.0.0",
+      "name": "Publish Acceptable Use Policy",
+      "levels": [
+        "4.2.0.0"
+      ],
+      "domain": 4,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "governance-manual.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "4.2.0.0_Publish_Acceptable_Use_Policy",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "4.2.0.0"
+    },
+    {
+      "id": "4.3.0.0",
+      "name": "Incident Response Plan",
+      "levels": [
+        "4.3.0.0"
+      ],
+      "domain": 4,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "governance-manual.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "4.3.0.0_Incident_Response_Plan",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "4.3.0.0"
+    },
+    {
+      "id": "4.4.0.0",
+      "name": "Obtain Cyber Insurance",
+      "levels": [
+        "4.4.0.0"
+      ],
+      "domain": 4,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "governance-manual.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "4.4.0.0_Obtain_Cyber_Insurance",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "4.4.0.0"
+    },
+    {
+      "id": "4.5.0.0",
+      "name": "Create Business Continuity Plan",
+      "levels": [
+        "4.5.0.0"
+      ],
+      "domain": 4,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "governance-manual.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "4.5.0.0_Create_Business_Continuity_Plan",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "4.5.0.0"
+    },
+    {
+      "id": "4.6.0.0",
+      "name": "Maintain Asset Inventory",
+      "levels": [
+        "4.6.0.0"
+      ],
+      "domain": 4,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "governance-manual.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "4.6.0.0_Maintain_Asset_Inventory",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "4.6.0.0"
+    },
+    {
+      "id": "4.7.0.0",
+      "name": "Document Domain Registration",
+      "levels": [
+        "4.7.0.0"
+      ],
+      "domain": 4,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "governance-manual.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "4.7.0.0_Document_Domain_Registration",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "4.7.0.0"
+    },
+    {
+      "id": "4.8.0.0",
+      "name": "Background Checks for Privileged Access",
+      "levels": [
+        "4.8.0.0"
+      ],
+      "domain": 4,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "governance-manual.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "4.8.0.0_Background_Checks_for_Privileged_Access",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "4.8.0.0"
+    },
+    {
+      "id": "4.9.0.0",
+      "name": "Document Change Management",
+      "levels": [
+        "4.9.0.0"
+      ],
+      "domain": 4,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "governance-manual.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "4.9.0.0_Document_Change_Management",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "4.9.0.0"
+    },
+    {
+      "id": "4.10.0.0",
+      "name": "Annual Security Assessment",
+      "levels": [
+        "4.10.0.0"
+      ],
+      "domain": 4,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "governance-manual.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "4.10.0.0_Annual_Security_Assessment",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "4.10.0.0"
+    },
+    {
+      "id": "5.1.0.0",
+      "name": "Security Awareness Training",
+      "levels": [
+        "5.1.0.0"
+      ],
+      "domain": 5,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "governance-manual.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "5.1.0.0_Security_Awareness_Training",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "5.1.0.0"
+    },
+    {
+      "id": "5.1.1.0",
+      "name": "Phishing Simulation Campaign",
+      "levels": [
+        "5.1.1.0"
+      ],
+      "domain": 5,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "governance-manual.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "5.1.1.0_Phishing_Simulation_Campaign",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "5.1.1.0"
+    },
+    {
+      "id": "5.2.0.0",
+      "name": "Incident Response Tabletop Exercise",
+      "levels": [
+        "5.2.0.0"
+      ],
+      "domain": 5,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "governance-manual.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "5.2.0.0_Incident_Response_Tabletop_Exercise",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "5.2.0.0"
+    },
+    {
+      "id": "5.3.0.0",
+      "name": "Administrator Certifications",
+      "levels": [
+        "5.3.0.0"
+      ],
+      "domain": 5,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "governance-manual.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "5.3.0.0_Administrator_Certifications",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "5.3.0.0"
+    },
+    {
+      "id": "5.4.0.0",
+      "name": "Security Training Records",
+      "levels": [
+        "5.4.0.0"
+      ],
+      "domain": 5,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "governance-manual.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "5.4.0.0_Security_Training_Records",
+      "alignment": "EXACT",
+      "supportsOfficialControlId": "5.4.0.0"
+    }
+  ],
+  "exporterOnlyChecks": [
+    {
+      "id": "3.0.0.0",
+      "name": "Backup overview",
+      "levels": [
+        "3.0.0.0"
+      ],
+      "domain": 3,
+      "intent": "Maintain recoverability posture for business data and critical workloads.",
+      "intentKey": "3.0.0.0_Backup_Overview",
+      "serviceFile": "purview.json",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "3.0.0.0_Backup_Overview",
+      "alignment": "NONE",
+      "supportsOfficialControlId": null
+    },
+    {
+      "id": "A.AllConfigurationPolicies",
+      "name": "All configuration policy sources",
+      "levels": [
+        "A.AllConfigurationPolicies"
+      ],
+      "domain": null,
+      "intent": "Maintain complete visibility of endpoint configuration policy estate.",
+      "intentKey": "AllConfigurationPolicies",
+      "serviceFile": "intune-devices.json",
+      "automated": false,
+      "assessmentMode": "inventory",
+      "exporterCheckId": "A.AllConfigurationPolicies",
+      "alignment": "NONE",
+      "supportsOfficialControlId": null
+    },
+    {
+      "id": "A.DeviceHealthScripts",
+      "name": "Device health scripts",
+      "levels": [
+        "A.DeviceHealthScripts"
+      ],
+      "domain": null,
+      "intent": "Use proactive remediation scripts to maintain endpoint hygiene and drift correction.",
+      "intentKey": "DeviceHealthScripts",
+      "serviceFile": "intune-devices.json",
+      "automated": false,
+      "assessmentMode": "existence",
+      "exporterCheckId": "A.DeviceHealthScripts",
+      "alignment": "NONE",
+      "supportsOfficialControlId": null
+    },
+    {
+      "id": "A.DeviceInventory",
+      "name": "Managed device inventory",
+      "levels": [
+        "A.DeviceInventory"
+      ],
+      "domain": null,
+      "intent": "Maintain accurate managed device inventory and compliance visibility.",
+      "intentKey": "DeviceInventory",
+      "serviceFile": "intune-devices.json",
+      "automated": false,
+      "assessmentMode": "inventory",
+      "exporterCheckId": "A.DeviceInventory",
+      "alignment": "NONE",
+      "supportsOfficialControlId": null
+    },
+    {
+      "id": "A.Snapshot.ExchangeOnlineAdminSettings",
+      "name": "Exchange Online admin settings snapshot",
+      "levels": [
+        "A.Snapshot.ExchangeOnlineAdminSettings"
+      ],
+      "domain": null,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "exchange-online.json",
+      "automated": false,
+      "assessmentMode": "existence",
+      "exporterCheckId": "A.M365TenantWideSMB1001Settings",
+      "alignment": "NONE",
+      "supportsOfficialControlId": null
+    },
+    {
+      "id": "A.Snapshot.IdentityAndAccess",
+      "name": "Tenant-wide identity endpoints with no value gate",
+      "levels": [
+        "A.Snapshot.IdentityAndAccess"
+      ],
+      "domain": null,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "entra-id.json",
+      "automated": false,
+      "assessmentMode": "existence",
+      "exporterCheckId": "A.M365TenantWideSMB1001Settings",
+      "alignment": "NONE",
+      "supportsOfficialControlId": null
+    },
+    {
+      "id": "A.Snapshot.SecureScore",
+      "name": "Secure Score snapshot",
+      "levels": [
+        "A.Snapshot.SecureScore"
+      ],
+      "domain": null,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "defender.json",
+      "automated": false,
+      "assessmentMode": "existence",
+      "exporterCheckId": "A.M365TenantWideSMB1001Settings",
+      "alignment": "NONE",
+      "supportsOfficialControlId": null
+    },
+    {
+      "id": "A.Snapshot.SharePointTenantSettings",
+      "name": "SharePoint tenant settings snapshot",
+      "levels": [
+        "A.Snapshot.SharePointTenantSettings"
+      ],
+      "domain": null,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "sharepoint-onedrive.json",
+      "automated": false,
+      "assessmentMode": "existence",
+      "exporterCheckId": "A.M365TenantWideSMB1001Settings",
+      "alignment": "NONE",
+      "supportsOfficialControlId": null
+    },
+    {
+      "id": "A.Snapshot.TeamsAdminSettings",
+      "name": "Teams admin settings snapshot",
+      "levels": [
+        "A.Snapshot.TeamsAdminSettings"
+      ],
+      "domain": null,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "serviceFile": "teams.json",
+      "automated": false,
+      "assessmentMode": "existence",
+      "exporterCheckId": "A.M365TenantWideSMB1001Settings",
+      "alignment": "NONE",
+      "supportsOfficialControlId": null
+    },
+    {
+      "id": "A.WindowsHelloForBusiness",
+      "name": "Windows Hello for Business",
+      "levels": [
+        "A.WindowsHelloForBusiness"
+      ],
+      "domain": null,
+      "intent": "Apply secure passwordless identity controls where Windows Hello is in scope.",
+      "intentKey": "WindowsHelloForBusiness",
+      "serviceFile": "intune-devices.json",
+      "automated": false,
+      "assessmentMode": "existence",
+      "exporterCheckId": "A.WindowsHelloForBusiness",
+      "alignment": "NONE",
+      "supportsOfficialControlId": null
+    }
+  ]
+}

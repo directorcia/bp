@@ -1,0 +1,237 @@
+{
+  "service": "exchange-online",
+  "description": "SPF, DKIM, and DMARC evidence, plus the Exchange admin settings snapshot. Defender for Office policy cmdlets are stored on control 1.7.0.0 in defender.json because that is where both scripts collect them.",
+  "source": {
+    "repository": "https://github.com/directorcia/patron",
+    "branch": "master",
+    "commit": "5122c32c1c8d389a7c5c4797a0f72a93593d75ca",
+    "scripts": [
+      "smb1001/Export-SMB1001Controls.ps1",
+      "smb1001/export-smb1001devicecontrols.ps1"
+    ],
+    "note": "Text from Get-SMB1001OfficialControlCatalog, Get-SMB1001ControlIntent, Get-SMB1001ExporterAlignmentOverrides, Get-SMB1001ManualControlDefinitions, Get-SMB1001ControlDomain, and Get-SMB1001RemediationTemplate was produced by parsing those functions and calling them. Remediation objects use status GAP so the COMPLIANT status override does not rewrite them. Expected values that are buried in collection logic were read from the functions and written here."
+  },
+  "declaredGraphScopes": {
+    "Export-SMB1001Controls.ps1": [
+      "DeviceManagementConfiguration.Read.All",
+      "DeviceManagementApps.Read.All",
+      "DeviceManagementManagedDevices.Read.All",
+      "DeviceManagementServiceConfig.Read.All",
+      "Policy.Read.All",
+      "Application.Read.All",
+      "RoleManagement.Read.Directory",
+      "RoleManagement.Read.All",
+      "Organization.Read.All",
+      "Directory.Read.All",
+      "User.Read.All",
+      "Group.Read.All",
+      "SecurityEvents.Read.All",
+      "SharePointTenantSettings.Read.All",
+      "Reports.Read.All"
+    ],
+    "export-smb1001devicecontrols.ps1": [
+      "DeviceManagementConfiguration.Read.All",
+      "DeviceManagementApps.Read.All",
+      "DeviceManagementManagedDevices.Read.All",
+      "DeviceManagementServiceConfig.Read.All",
+      "RoleManagement.Read.Directory",
+      "Organization.Read.All",
+      "Directory.Read.All",
+      "User.Read.All",
+      "Group.Read.All",
+      "SecurityEvents.Read.All"
+    ]
+  },
+  "remediationStatusOverride": {
+    "statusMatch": "COMPLIANT|CAPABILITY_AVAILABLE",
+    "effect": "Get-SMB1001RemediationTemplate uses -match. NON_COMPLIANT and PARTIALLY_COMPLIANT also match COMPLIANT, so a failing result still receives the no-change text below. Objects in these files are the switch text, captured with status GAP.",
+    "primaryFix": "No immediate remediation required. Maintain current configuration and continue monitoring for drift.",
+    "userImpact": "No immediate end-user impact expected while control remains compliant.",
+    "effort": 10,
+    "rollback": "Not applicable while no remediation change is being applied.",
+    "manualOrReviewUserImpact": "Validation step required before enforcement: {StatusReason}"
+  },
+  "controlCount": 3,
+  "controls": [
+    {
+      "id": "2.12.0.0",
+      "name": "Configure SPF Records",
+      "levels": [
+        "2.12.0.0"
+      ],
+      "domain": 2,
+      "intent": "Ensure each accepted mail domain publishes valid SPF records for authorized sender infrastructure.",
+      "intentKey": "2.12.0.0_SPF_Records",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "2.12.0.0_SPF_Records",
+      "exporterCheckName": "Configure SPF Records",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly captures SPF DNS evidence for SMB1001 2.12.0.0.",
+      "supportsOfficialControlId": "2.12.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "TXT record",
+          "expected": "^v=spf1",
+          "comparison": "matches",
+          "source": "Resolve-DnsName -Name {accepted-domain} -Type TXT",
+          "notes": "Public domains whose name ends with .onmicrosoft.com are skipped. spf_found is true when at least one TXT string matches. ComplianceStatus stays MANUAL_VALIDATION_REQUIRED. Get-SMB1001RawQueryHint and Get-SMB1001SourceEndpoints still describe Intune remote wipe for every id that starts with 2.12.0.0."
+        },
+        {
+          "name": "SPF record count",
+          "expected": 1,
+          "comparison": "equals",
+          "source": "Manual validation step in Get-Domain2-AccessControls",
+          "notes": "Manual validation step. The collection function does not compare this value. Exactly one valid SPF TXT record."
+        },
+        {
+          "name": "SPF include",
+          "expected": "include:spf.protection.outlook.com",
+          "comparison": "contains",
+          "source": "Manual validation step in Get-Domain2-AccessControls",
+          "notes": "Manual validation step. The collection function does not compare this value. Required where Microsoft 365 sends mail. The remediation template value is v=spf1 include:spf.protection.outlook.com -all."
+        },
+        {
+          "name": "SPF all mechanism",
+          "expected": [
+            "-all",
+            "~all"
+          ],
+          "comparison": "contains",
+          "source": "Manual validation step in Get-Domain2-AccessControls",
+          "notes": "Manual validation step. The collection function does not compare this value. Either terminator satisfies the step text. DNS lookup limits are named and not measured."
+        }
+      ],
+      "requiredPermissions": [],
+      "remediation": {
+        "steps": [
+          "Publish and validate SPF TXT records for every accepted email domain with authorized sender includes and a restrictive all-mechanism.",
+          "Confirm every accepted domain has exactly one valid SPF TXT record.",
+          "Verify include:spf.protection.outlook.com is present where Microsoft 365 sends mail.",
+          "Ensure SPF ends with -all or ~all and remains under DNS lookup limits.",
+          "Document approved third-party sender includes in SPF records."
+        ],
+        "portalPath": "Public DNS provider > TXT records for each accepted domain",
+        "script": {
+          "@odata.type": "#custom.dnsSpfRecordTemplate",
+          "host": "@",
+          "type": "TXT",
+          "value": "v=spf1 include:spf.protection.outlook.com -all"
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 30,
+        "rollback": "Restore previous SPF TXT value while investigating mail flow impact.",
+        "userImpact": "Email from unauthorized senders may fail SPF checks after enforcement."
+      },
+      "discrepancies": [
+        "Catalog name and the main collection are SPF. Alignment is EXACT. The device script's 2.12.0.0 block is remote wipe: Capability Enabled via Microsoft Intune, actions Full device wipe, Selective wipe (corporate data only), Retire device, and Delete device record, platforms Windows, iOS, Android, and macOS, status CAPABILITY_AVAILABLE.",
+        "Device intent key 2.12.0.0_Remote_Wipe returns: Ensure remote wipe/retire actions are available for incident response and offboarding. The main script has no Remote_Wipe intent, so that key returns the default sentence. The device script has no SPF intent, so 2.12.0.0_SPF_Records returns the default sentence there.",
+        "Remediation licence stays the default Microsoft Intune Plan 1 because the SPF case does not replace license_required.",
+        "Selecting this control does not implement remote wipe in the main script. The stale hint is the only main-script text that still describes wipe and retire."
+      ]
+    },
+    {
+      "id": "2.12.1.0",
+      "name": "Configure DKIM and DMARC",
+      "levels": [
+        "2.12.1.0"
+      ],
+      "domain": 2,
+      "intent": "Ensure each accepted mail domain has DKIM signing and DMARC policy with monitored enforcement.",
+      "intentKey": "2.12.1.0_DKIM_DMARC",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "2.12.1.0_DKIM_DMARC",
+      "exporterCheckName": "Configure DKIM and DMARC",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly captures DKIM and DMARC evidence for SMB1001 2.12.1.0.",
+      "supportsOfficialControlId": "2.12.1.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "DkimSigningConfig.Enabled",
+          "expected": true,
+          "comparison": "equals",
+          "source": "Get-DkimSigningConfig -Identity {domain}",
+          "notes": "Queried only when -EnableExchangeOnlineQuery is set and the cmdlet is present. A cmdlet error is stored and does not change status. ComplianceStatus stays MANUAL_VALIDATION_REQUIRED. The remediation template sets dkim_enabled true."
+        },
+        {
+          "name": "DMARC TXT",
+          "expected": "^v=DMARC1",
+          "comparison": "matches",
+          "source": "Resolve-DnsName -Name _dmarc.{domain} -Type TXT",
+          "notes": "dmarc_found is this match. The remediation template record is v=DMARC1; p=quarantine; rua=mailto:postmaster@<domain>. Policy p= is not compared. Source-hint functions have no 2.12.1.0 case, so they return the default hint and endpoint /unknown."
+        }
+      ],
+      "requiredPermissions": [],
+      "remediation": {
+        "steps": [
+          "Enable DKIM signing in Exchange Online and publish DMARC TXT records for every accepted domain.",
+          "Confirm DKIM signing is enabled for each accepted domain in Exchange Online.",
+          "Validate DKIM selector DNS records are published and resolving.",
+          "Verify DMARC TXT record exists at _dmarc.<domain> with intended policy.",
+          "Review DMARC aggregate reports and tune policy toward quarantine or reject."
+        ],
+        "portalPath": "Exchange admin center > Protection > DKIM and DNS provider > _dmarc TXT records",
+        "script": {
+          "@odata.type": "#custom.emailAuthenticationTemplate",
+          "dkim_enabled": true,
+          "dmarc_record": "v=DMARC1; p=quarantine; rua=mailto:postmaster@<domain>"
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 45,
+        "rollback": "Set DMARC policy to p=none and disable DKIM only as temporary rollback during incident response.",
+        "userImpact": "Spoofed email handling becomes stricter as DKIM/DMARC enforcement is increased."
+      },
+      "discrepancies": [
+        "The device script does not collect DKIM or DMARC and its intent function returns the default sentence for 2.12.1.0_DKIM_DMARC.",
+        "Get-SMB1001SourceSystem returns MicrosoftGraph for this id even though the evidence is DNS and an optional Exchange cmdlet."
+      ]
+    },
+    {
+      "id": "A.Snapshot.ExchangeOnlineAdminSettings",
+      "name": "Exchange Online admin settings snapshot",
+      "levels": [
+        "A.Snapshot.ExchangeOnlineAdminSettings"
+      ],
+      "domain": null,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "existence",
+      "exporterCheckId": "A.M365TenantWideSMB1001Settings",
+      "exporterCheckName": "Exchange Online admin settings snapshot",
+      "alignment": "NONE",
+      "alignmentNote": "Not an official catalog control. Included so the check is not dropped.",
+      "supportsOfficialControlId": null,
+      "inOfficialCatalog": false,
+      "settings": [
+        {
+          "name": "exchange admin settings",
+          "expected": null,
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/beta/admin/exchange/settings",
+          "notes": "Singleton snapshot. No mail-flow, remote-domain, or connector value is compared."
+        }
+      ],
+      "requiredPermissions": [],
+      "remediation": {
+        "steps": [],
+        "portalPath": null,
+        "script": null,
+        "licence": [],
+        "effort": null,
+        "rollback": null,
+        "userImpact": null
+      },
+      "discrepancies": [
+        "The snapshot declares no Exchange-specific Graph scope. The device script does not collect this endpoint."
+      ]
+    }
+  ]
+}

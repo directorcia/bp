@@ -1,0 +1,542 @@
+{
+  "service": "purview",
+  "description": "Backup and recovery controls. The remediation console path is Microsoft Purview / Microsoft 365 Backup / third-party backup. The collection evidence is a service-principal name search plus manual steps.",
+  "source": {
+    "repository": "https://github.com/directorcia/patron",
+    "branch": "master",
+    "commit": "5122c32c1c8d389a7c5c4797a0f72a93593d75ca",
+    "scripts": [
+      "smb1001/Export-SMB1001Controls.ps1",
+      "smb1001/export-smb1001devicecontrols.ps1"
+    ],
+    "note": "Text from Get-SMB1001OfficialControlCatalog, Get-SMB1001ControlIntent, Get-SMB1001ExporterAlignmentOverrides, Get-SMB1001ManualControlDefinitions, Get-SMB1001ControlDomain, and Get-SMB1001RemediationTemplate was produced by parsing those functions and calling them. Remediation objects use status GAP so the COMPLIANT status override does not rewrite them. Expected values that are buried in collection logic were read from the functions and written here."
+  },
+  "declaredGraphScopes": {
+    "Export-SMB1001Controls.ps1": [
+      "DeviceManagementConfiguration.Read.All",
+      "DeviceManagementApps.Read.All",
+      "DeviceManagementManagedDevices.Read.All",
+      "DeviceManagementServiceConfig.Read.All",
+      "Policy.Read.All",
+      "Application.Read.All",
+      "RoleManagement.Read.Directory",
+      "RoleManagement.Read.All",
+      "Organization.Read.All",
+      "Directory.Read.All",
+      "User.Read.All",
+      "Group.Read.All",
+      "SecurityEvents.Read.All",
+      "SharePointTenantSettings.Read.All",
+      "Reports.Read.All"
+    ],
+    "export-smb1001devicecontrols.ps1": [
+      "DeviceManagementConfiguration.Read.All",
+      "DeviceManagementApps.Read.All",
+      "DeviceManagementManagedDevices.Read.All",
+      "DeviceManagementServiceConfig.Read.All",
+      "RoleManagement.Read.Directory",
+      "Organization.Read.All",
+      "Directory.Read.All",
+      "User.Read.All",
+      "Group.Read.All",
+      "SecurityEvents.Read.All"
+    ]
+  },
+  "remediationStatusOverride": {
+    "statusMatch": "COMPLIANT|CAPABILITY_AVAILABLE",
+    "effect": "Get-SMB1001RemediationTemplate uses -match. NON_COMPLIANT and PARTIALLY_COMPLIANT also match COMPLIANT, so a failing result still receives the no-change text below. Objects in these files are the switch text, captured with status GAP.",
+    "primaryFix": "No immediate remediation required. Maintain current configuration and continue monitoring for drift.",
+    "userImpact": "No immediate end-user impact expected while control remains compliant.",
+    "effort": 10,
+    "rollback": "Not applicable while no remediation change is being applied.",
+    "manualOrReviewUserImpact": "Validation step required before enforcement: {StatusReason}"
+  },
+  "controlCount": 7,
+  "controls": [
+    {
+      "id": "3.0.0.0",
+      "name": "Backup overview",
+      "levels": [
+        "3.0.0.0"
+      ],
+      "domain": 3,
+      "intent": "Maintain recoverability posture for business data and critical workloads.",
+      "intentKey": "3.0.0.0_Backup_Overview",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "3.0.0.0_Backup_Overview",
+      "exporterCheckName": "Backup overview",
+      "alignment": "NONE",
+      "alignmentNote": "Backup overview is a high-level capability summary; direct SMB1001 mapping occurs across controls 3.1.0.0 to 3.6.0.0.",
+      "supportsOfficialControlId": null,
+      "inOfficialCatalog": false,
+      "settings": [
+        {
+          "name": "MicrosoftServices",
+          "expected": [
+            "Exchange Online (email retention)",
+            "SharePoint Online / OneDrive (file versioning)",
+            "Microsoft 365 Backup",
+            "Azure Backup (if applicable)"
+          ],
+          "comparison": "exists",
+          "source": "export-smb1001devicecontrols.ps1 Get-Domain3-BackupControls",
+          "notes": "Static list on the device script. No service setting is read. ComplianceStatus is MANUAL_VALIDATION_REQUIRED."
+        },
+        {
+          "name": "ThirdPartyOptions",
+          "expected": [
+            "Veeam Backup for Microsoft 365",
+            "AvePoint Cloud Backup",
+            "Spanning Backup"
+          ],
+          "comparison": "exists",
+          "source": "export-smb1001devicecontrols.ps1 Get-Domain3-BackupControls",
+          "notes": "Static list. The main script's backup-app search uses a wider keyword list and is attached to 3.1.0.0-3.6.0.0, not to a 3.0 row."
+        }
+      ],
+      "requiredPermissions": [],
+      "remediation": {
+        "steps": [
+          "Document and implement backup coverage, retention, restore testing cadence, and recovery procedures for Microsoft 365 workloads."
+        ],
+        "portalPath": "Microsoft Purview / Microsoft 365 Backup / third-party backup console > Backup and retention configuration",
+        "script": {
+          "@odata.type": "#custom.backupRecoveryPlan",
+          "required_controls": [
+            "Backup policy",
+            "Retention policy",
+            "Restore test evidence",
+            "RTO/RPO documentation"
+          ]
+        },
+        "licence": [
+          "Microsoft 365 Backup or third-party backup subscription"
+        ],
+        "effort": 120,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Retention and restore controls may alter data lifecycle and recovery procedures."
+      },
+      "discrepancies": [
+        "3.0.0.0 is not in Get-SMB1001OfficialControlCatalog. Alignment is NONE and says direct mapping is across 3.1.0.0 to 3.6.0.0.",
+        "The main script does not emit a 3.0 collection row. Test-SelectedControl treats a selected 3.0.0.0 as a request to include 3.1.0.0 through 3.6.0.0.",
+        "Remediation for id 3.0.0.0 uses the 3.* backup template. Console path is Microsoft Purview / Microsoft 365 Backup / third-party backup console."
+      ]
+    },
+    {
+      "id": "3.1.0.0",
+      "name": "Deploy Microsoft 365 Backup Solution",
+      "levels": [
+        "3.1.0.0"
+      ],
+      "domain": 3,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "3.1.0.0_Backup_Solution",
+      "exporterCheckName": "Deploy Microsoft 365 Backup Solution",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "3.1.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "servicePrincipal.displayName keyword",
+          "expected": [
+            "Veeam",
+            "AvePoint",
+            "Spanning",
+            "Acronis",
+            "Commvault",
+            "Rubrik",
+            "Druva",
+            "Datto",
+            "Backup"
+          ],
+          "comparison": "contains",
+          "source": "GET https://graph.microsoft.com/v1.0/servicePrincipals?$select=id,appId,displayName,publisherName,tags&$filter=startswith(displayName,'{keyword}')",
+          "notes": "Get-SMB1001BackupApplicationSignals queries startswith(displayName,'{keyword}') once per keyword. The same result is attached to every Domain 3 control. Matches are evidence only. ComplianceStatus stays MANUAL_VALIDATION_REQUIRED. The keyword Backup matches unrelated principals. The device script's 3.0 overview names only Veeam Backup for Microsoft 365, AvePoint Cloud Backup, and Spanning Backup."
+        }
+      ],
+      "requiredPermissions": [
+        "Application.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Document and implement backup coverage, retention, restore testing cadence, and recovery procedures for Microsoft 365 workloads.",
+          "Review backup solution coverage for Exchange, SharePoint, OneDrive, and Teams.",
+          "Confirm retention period, immutability settings, and restore test evidence.",
+          "Validate RTO/RPO documentation and incident recovery runbooks.",
+          "Document approved backup vendors and related app registrations."
+        ],
+        "portalPath": "Microsoft Purview / Microsoft 365 Backup / third-party backup console > Backup and retention configuration",
+        "script": {
+          "@odata.type": "#custom.backupRecoveryPlan",
+          "required_controls": [
+            "Backup policy",
+            "Retention policy",
+            "Restore test evidence",
+            "RTO/RPO documentation"
+          ]
+        },
+        "licence": [
+          "Microsoft 365 Backup or third-party backup subscription"
+        ],
+        "effort": 120,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Retention and restore controls may alter data lifecycle and recovery procedures."
+      },
+      "discrepancies": [
+        "Remediation pattern 3.* sets the backup text and licence, and leaves rollback as the default Intune unassign sentence. Source-hint functions return the default hint and endpoint /unknown for these ids.",
+        "The device script does not collect 3.1.0.0 through 3.6.0.0. Selecting 3.0.0.0 there writes only the overview block."
+      ]
+    },
+    {
+      "id": "3.2.0.0",
+      "name": "Test Backup Restoration Regularly",
+      "levels": [
+        "3.2.0.0"
+      ],
+      "domain": 3,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "3.2.0.0_Backup_Restore_Testing",
+      "exporterCheckName": "Test Backup Restoration Regularly",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "3.2.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "servicePrincipal.displayName keyword",
+          "expected": [
+            "Veeam",
+            "AvePoint",
+            "Spanning",
+            "Acronis",
+            "Commvault",
+            "Rubrik",
+            "Druva",
+            "Datto",
+            "Backup"
+          ],
+          "comparison": "contains",
+          "source": "GET https://graph.microsoft.com/v1.0/servicePrincipals?$select=id,appId,displayName,publisherName,tags&$filter=startswith(displayName,'{keyword}')",
+          "notes": "Get-SMB1001BackupApplicationSignals queries startswith(displayName,'{keyword}') once per keyword. The same result is attached to every Domain 3 control. Matches are evidence only. ComplianceStatus stays MANUAL_VALIDATION_REQUIRED. The keyword Backup matches unrelated principals. The device script's 3.0 overview names only Veeam Backup for Microsoft 365, AvePoint Cloud Backup, and Spanning Backup."
+        }
+      ],
+      "requiredPermissions": [
+        "Application.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Document and implement backup coverage, retention, restore testing cadence, and recovery procedures for Microsoft 365 workloads.",
+          "Review backup solution coverage for Exchange, SharePoint, OneDrive, and Teams.",
+          "Confirm retention period, immutability settings, and restore test evidence.",
+          "Validate RTO/RPO documentation and incident recovery runbooks.",
+          "Document approved backup vendors and related app registrations."
+        ],
+        "portalPath": "Microsoft Purview / Microsoft 365 Backup / third-party backup console > Backup and retention configuration",
+        "script": {
+          "@odata.type": "#custom.backupRecoveryPlan",
+          "required_controls": [
+            "Backup policy",
+            "Retention policy",
+            "Restore test evidence",
+            "RTO/RPO documentation"
+          ]
+        },
+        "licence": [
+          "Microsoft 365 Backup or third-party backup subscription"
+        ],
+        "effort": 120,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Retention and restore controls may alter data lifecycle and recovery procedures."
+      },
+      "discrepancies": [
+        "Remediation pattern 3.* sets the backup text and licence, and leaves rollback as the default Intune unassign sentence. Source-hint functions return the default hint and endpoint /unknown for these ids.",
+        "The device script does not collect 3.1.0.0 through 3.6.0.0. Selecting 3.0.0.0 there writes only the overview block."
+      ]
+    },
+    {
+      "id": "3.3.0.0",
+      "name": "Implement 30-Day Retention Policy",
+      "levels": [
+        "3.3.0.0"
+      ],
+      "domain": 3,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "3.3.0.0_Backup_Retention",
+      "exporterCheckName": "Implement 30-Day Retention Policy",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "3.3.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "servicePrincipal.displayName keyword",
+          "expected": [
+            "Veeam",
+            "AvePoint",
+            "Spanning",
+            "Acronis",
+            "Commvault",
+            "Rubrik",
+            "Druva",
+            "Datto",
+            "Backup"
+          ],
+          "comparison": "contains",
+          "source": "GET https://graph.microsoft.com/v1.0/servicePrincipals?$select=id,appId,displayName,publisherName,tags&$filter=startswith(displayName,'{keyword}')",
+          "notes": "Get-SMB1001BackupApplicationSignals queries startswith(displayName,'{keyword}') once per keyword. The same result is attached to every Domain 3 control. Matches are evidence only. ComplianceStatus stays MANUAL_VALIDATION_REQUIRED. The keyword Backup matches unrelated principals. The device script's 3.0 overview names only Veeam Backup for Microsoft 365, AvePoint Cloud Backup, and Spanning Backup."
+        }
+      ],
+      "requiredPermissions": [
+        "Application.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Document and implement backup coverage, retention, restore testing cadence, and recovery procedures for Microsoft 365 workloads.",
+          "Review backup solution coverage for Exchange, SharePoint, OneDrive, and Teams.",
+          "Confirm retention period, immutability settings, and restore test evidence.",
+          "Validate RTO/RPO documentation and incident recovery runbooks.",
+          "Document approved backup vendors and related app registrations."
+        ],
+        "portalPath": "Microsoft Purview / Microsoft 365 Backup / third-party backup console > Backup and retention configuration",
+        "script": {
+          "@odata.type": "#custom.backupRecoveryPlan",
+          "required_controls": [
+            "Backup policy",
+            "Retention policy",
+            "Restore test evidence",
+            "RTO/RPO documentation"
+          ]
+        },
+        "licence": [
+          "Microsoft 365 Backup or third-party backup subscription"
+        ],
+        "effort": 120,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Retention and restore controls may alter data lifecycle and recovery procedures."
+      },
+      "discrepancies": [
+        "The catalog name says 30-day retention. Neither script compares a retention number to 30. The manual step says to confirm the retention period and does not code a minimum.",
+        "Remediation pattern 3.* sets the backup text and licence, and leaves rollback as the default Intune unassign sentence. Source-hint functions return the default hint and endpoint /unknown for these ids.",
+        "The device script does not collect 3.1.0.0 through 3.6.0.0. Selecting 3.0.0.0 there writes only the overview block."
+      ]
+    },
+    {
+      "id": "3.4.0.0",
+      "name": "Document Recovery Procedures",
+      "levels": [
+        "3.4.0.0"
+      ],
+      "domain": 3,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "3.4.0.0_Recovery_Procedures",
+      "exporterCheckName": "Document Recovery Procedures",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "3.4.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "servicePrincipal.displayName keyword",
+          "expected": [
+            "Veeam",
+            "AvePoint",
+            "Spanning",
+            "Acronis",
+            "Commvault",
+            "Rubrik",
+            "Druva",
+            "Datto",
+            "Backup"
+          ],
+          "comparison": "contains",
+          "source": "GET https://graph.microsoft.com/v1.0/servicePrincipals?$select=id,appId,displayName,publisherName,tags&$filter=startswith(displayName,'{keyword}')",
+          "notes": "Get-SMB1001BackupApplicationSignals queries startswith(displayName,'{keyword}') once per keyword. The same result is attached to every Domain 3 control. Matches are evidence only. ComplianceStatus stays MANUAL_VALIDATION_REQUIRED. The keyword Backup matches unrelated principals. The device script's 3.0 overview names only Veeam Backup for Microsoft 365, AvePoint Cloud Backup, and Spanning Backup."
+        }
+      ],
+      "requiredPermissions": [
+        "Application.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Document and implement backup coverage, retention, restore testing cadence, and recovery procedures for Microsoft 365 workloads.",
+          "Review backup solution coverage for Exchange, SharePoint, OneDrive, and Teams.",
+          "Confirm retention period, immutability settings, and restore test evidence.",
+          "Validate RTO/RPO documentation and incident recovery runbooks.",
+          "Document approved backup vendors and related app registrations."
+        ],
+        "portalPath": "Microsoft Purview / Microsoft 365 Backup / third-party backup console > Backup and retention configuration",
+        "script": {
+          "@odata.type": "#custom.backupRecoveryPlan",
+          "required_controls": [
+            "Backup policy",
+            "Retention policy",
+            "Restore test evidence",
+            "RTO/RPO documentation"
+          ]
+        },
+        "licence": [
+          "Microsoft 365 Backup or third-party backup subscription"
+        ],
+        "effort": 120,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Retention and restore controls may alter data lifecycle and recovery procedures."
+      },
+      "discrepancies": [
+        "Remediation pattern 3.* sets the backup text and licence, and leaves rollback as the default Intune unassign sentence. Source-hint functions return the default hint and endpoint /unknown for these ids.",
+        "The device script does not collect 3.1.0.0 through 3.6.0.0. Selecting 3.0.0.0 there writes only the overview block."
+      ]
+    },
+    {
+      "id": "3.5.0.0",
+      "name": "Define and Document RTO/RPO",
+      "levels": [
+        "3.5.0.0"
+      ],
+      "domain": 3,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "3.5.0.0_RTO_RPO",
+      "exporterCheckName": "Define and Document RTO/RPO",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "3.5.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "servicePrincipal.displayName keyword",
+          "expected": [
+            "Veeam",
+            "AvePoint",
+            "Spanning",
+            "Acronis",
+            "Commvault",
+            "Rubrik",
+            "Druva",
+            "Datto",
+            "Backup"
+          ],
+          "comparison": "contains",
+          "source": "GET https://graph.microsoft.com/v1.0/servicePrincipals?$select=id,appId,displayName,publisherName,tags&$filter=startswith(displayName,'{keyword}')",
+          "notes": "Get-SMB1001BackupApplicationSignals queries startswith(displayName,'{keyword}') once per keyword. The same result is attached to every Domain 3 control. Matches are evidence only. ComplianceStatus stays MANUAL_VALIDATION_REQUIRED. The keyword Backup matches unrelated principals. The device script's 3.0 overview names only Veeam Backup for Microsoft 365, AvePoint Cloud Backup, and Spanning Backup."
+        }
+      ],
+      "requiredPermissions": [
+        "Application.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Document and implement backup coverage, retention, restore testing cadence, and recovery procedures for Microsoft 365 workloads.",
+          "Review backup solution coverage for Exchange, SharePoint, OneDrive, and Teams.",
+          "Confirm retention period, immutability settings, and restore test evidence.",
+          "Validate RTO/RPO documentation and incident recovery runbooks.",
+          "Document approved backup vendors and related app registrations."
+        ],
+        "portalPath": "Microsoft Purview / Microsoft 365 Backup / third-party backup console > Backup and retention configuration",
+        "script": {
+          "@odata.type": "#custom.backupRecoveryPlan",
+          "required_controls": [
+            "Backup policy",
+            "Retention policy",
+            "Restore test evidence",
+            "RTO/RPO documentation"
+          ]
+        },
+        "licence": [
+          "Microsoft 365 Backup or third-party backup subscription"
+        ],
+        "effort": 120,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Retention and restore controls may alter data lifecycle and recovery procedures."
+      },
+      "discrepancies": [
+        "Remediation pattern 3.* sets the backup text and licence, and leaves rollback as the default Intune unassign sentence. Source-hint functions return the default hint and endpoint /unknown for these ids.",
+        "The device script does not collect 3.1.0.0 through 3.6.0.0. Selecting 3.0.0.0 there writes only the overview block."
+      ]
+    },
+    {
+      "id": "3.6.0.0",
+      "name": "Implement Immutable Backup Storage",
+      "levels": [
+        "3.6.0.0"
+      ],
+      "domain": 3,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "3.6.0.0_Immutable_Backup",
+      "exporterCheckName": "Implement Immutable Backup Storage",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "3.6.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "servicePrincipal.displayName keyword",
+          "expected": [
+            "Veeam",
+            "AvePoint",
+            "Spanning",
+            "Acronis",
+            "Commvault",
+            "Rubrik",
+            "Druva",
+            "Datto",
+            "Backup"
+          ],
+          "comparison": "contains",
+          "source": "GET https://graph.microsoft.com/v1.0/servicePrincipals?$select=id,appId,displayName,publisherName,tags&$filter=startswith(displayName,'{keyword}')",
+          "notes": "Get-SMB1001BackupApplicationSignals queries startswith(displayName,'{keyword}') once per keyword. The same result is attached to every Domain 3 control. Matches are evidence only. ComplianceStatus stays MANUAL_VALIDATION_REQUIRED. The keyword Backup matches unrelated principals. The device script's 3.0 overview names only Veeam Backup for Microsoft 365, AvePoint Cloud Backup, and Spanning Backup."
+        }
+      ],
+      "requiredPermissions": [
+        "Application.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Document and implement backup coverage, retention, restore testing cadence, and recovery procedures for Microsoft 365 workloads.",
+          "Review backup solution coverage for Exchange, SharePoint, OneDrive, and Teams.",
+          "Confirm retention period, immutability settings, and restore test evidence.",
+          "Validate RTO/RPO documentation and incident recovery runbooks.",
+          "Document approved backup vendors and related app registrations."
+        ],
+        "portalPath": "Microsoft Purview / Microsoft 365 Backup / third-party backup console > Backup and retention configuration",
+        "script": {
+          "@odata.type": "#custom.backupRecoveryPlan",
+          "required_controls": [
+            "Backup policy",
+            "Retention policy",
+            "Restore test evidence",
+            "RTO/RPO documentation"
+          ]
+        },
+        "licence": [
+          "Microsoft 365 Backup or third-party backup subscription"
+        ],
+        "effort": 120,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Retention and restore controls may alter data lifecycle and recovery procedures."
+      },
+      "discrepancies": [
+        "Remediation pattern 3.* sets the backup text and licence, and leaves rollback as the default Intune unassign sentence. Source-hint functions return the default hint and endpoint /unknown for these ids.",
+        "The device script does not collect 3.1.0.0 through 3.6.0.0. Selecting 3.0.0.0 there writes only the overview block."
+      ]
+    }
+  ]
+}

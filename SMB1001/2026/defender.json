@@ -1,0 +1,774 @@
+{
+  "service": "defender",
+  "description": "Defender endpoint and Defender for Office checks. Several of these are read from Intune deviceConfigurations. The source on each setting is the API or cmdlet the script calls.",
+  "source": {
+    "repository": "https://github.com/directorcia/patron",
+    "branch": "master",
+    "commit": "5122c32c1c8d389a7c5c4797a0f72a93593d75ca",
+    "scripts": [
+      "smb1001/Export-SMB1001Controls.ps1",
+      "smb1001/export-smb1001devicecontrols.ps1"
+    ],
+    "note": "Text from Get-SMB1001OfficialControlCatalog, Get-SMB1001ControlIntent, Get-SMB1001ExporterAlignmentOverrides, Get-SMB1001ManualControlDefinitions, Get-SMB1001ControlDomain, and Get-SMB1001RemediationTemplate was produced by parsing those functions and calling them. Remediation objects use status GAP so the COMPLIANT status override does not rewrite them. Expected values that are buried in collection logic were read from the functions and written here."
+  },
+  "declaredGraphScopes": {
+    "Export-SMB1001Controls.ps1": [
+      "DeviceManagementConfiguration.Read.All",
+      "DeviceManagementApps.Read.All",
+      "DeviceManagementManagedDevices.Read.All",
+      "DeviceManagementServiceConfig.Read.All",
+      "Policy.Read.All",
+      "Application.Read.All",
+      "RoleManagement.Read.Directory",
+      "RoleManagement.Read.All",
+      "Organization.Read.All",
+      "Directory.Read.All",
+      "User.Read.All",
+      "Group.Read.All",
+      "SecurityEvents.Read.All",
+      "SharePointTenantSettings.Read.All",
+      "Reports.Read.All"
+    ],
+    "export-smb1001devicecontrols.ps1": [
+      "DeviceManagementConfiguration.Read.All",
+      "DeviceManagementApps.Read.All",
+      "DeviceManagementManagedDevices.Read.All",
+      "DeviceManagementServiceConfig.Read.All",
+      "RoleManagement.Read.Directory",
+      "Organization.Read.All",
+      "Directory.Read.All",
+      "User.Read.All",
+      "Group.Read.All",
+      "SecurityEvents.Read.All"
+    ]
+  },
+  "remediationStatusOverride": {
+    "statusMatch": "COMPLIANT|CAPABILITY_AVAILABLE",
+    "effect": "Get-SMB1001RemediationTemplate uses -match. NON_COMPLIANT and PARTIALLY_COMPLIANT also match COMPLIANT, so a failing result still receives the no-change text below. Objects in these files are the switch text, captured with status GAP.",
+    "primaryFix": "No immediate remediation required. Maintain current configuration and continue monitoring for drift.",
+    "userImpact": "No immediate end-user impact expected while control remains compliant.",
+    "effort": 10,
+    "rollback": "Not applicable while no remediation change is being applied.",
+    "manualOrReviewUserImpact": "Validation step required before enforcement: {StatusReason}"
+  },
+  "controlCount": 9,
+  "controls": [
+    {
+      "id": "1.2.0.0",
+      "name": "Install & Configure a Firewall",
+      "levels": [
+        "1.2.0.0"
+      ],
+      "domain": 1,
+      "intent": "Ensure endpoint firewall profiles are enforced across managed devices.",
+      "intentKey": "1.2.0.0_Firewall_Configuration",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "1.2.0.0_Firewall_Configuration",
+      "exporterCheckName": "Install & Configure Firewall",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "1.2.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "@odata.type",
+          "expected": "#microsoft.graph.windows10EndpointProtectionConfiguration",
+          "comparison": "equals",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "Selection filter, together with firewallProfileDomain."
+        },
+        {
+          "name": "firewallProfileDomain",
+          "expected": null,
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "The policy is selected only when this property is truthy. firewallProfilePublic and firewallProfilePrivate are stored and not required."
+        },
+        {
+          "name": "matching firewall policies",
+          "expected": 1,
+          "comparison": ">=",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "The gate is a count of matching objects. No property value inside the object is required. A check that only proves something exists is recorded with comparison >= and expected 1. COMPLIANT when the count is at least 1; NON_COMPLIANT otherwise. Both scripts use this gate."
+        }
+      ],
+      "requiredPermissions": [
+        "DeviceManagementConfiguration.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Assign firewall profile policy to all managed Windows endpoints with Domain, Private, and Public profiles enabled."
+        ],
+        "portalPath": "Intune > Endpoint security > Firewall > Create policy",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 1.2 Firewall Baseline",
+          "description": "Enable firewall profiles",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 30,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Inbound/outbound traffic not explicitly allowed may be blocked after policy sync."
+      },
+      "discrepancies": [
+        "The check does not require Domain, Private, and Public profiles to be enabled. Remediation text says to enable all three."
+      ]
+    },
+    {
+      "id": "1.3.0.0",
+      "name": "Install Anti-Virus on All Devices",
+      "levels": [
+        "1.3.0.0"
+      ],
+      "domain": 1,
+      "intent": "Require centrally managed anti-malware controls and Defender protection baselines.",
+      "intentKey": "1.3.0.0_AntiVirus_Defender",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "1.3.0.0_AntiVirus_Defender",
+      "exporterCheckName": "Install Anti-Virus on All Devices",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "1.3.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "@odata.type",
+          "expected": "#microsoft.graph.windows10EndpointProtectionConfiguration",
+          "comparison": "equals",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "Selection filter."
+        },
+        {
+          "name": "displayName",
+          "expected": [
+            "*Defender*",
+            "*Antivirus*",
+            "*SMB1001-1.3*"
+          ],
+          "comparison": "contains",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "PowerShell -like. Any one pattern matches. Defender real-time, cloud block, PUA, and sample-submission properties are stored and not compared."
+        },
+        {
+          "name": "matching anti-virus policies",
+          "expected": 1,
+          "comparison": ">=",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "The gate is a count of matching objects. No property value inside the object is required. A check that only proves something exists is recorded with comparison >= and expected 1. COMPLIANT when the count is at least 1; NON_COMPLIANT otherwise."
+        }
+      ],
+      "requiredPermissions": [
+        "DeviceManagementConfiguration.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Deploy Microsoft Defender Antivirus policy with real-time protection, cloud protection, and PUA protection enabled."
+        ],
+        "portalPath": "Intune > Endpoint security > Antivirus > Create policy",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 1.3 Defender Antivirus Baseline",
+          "description": "Defender AV protections",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 30,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Endpoints may run immediate scans and block potentially unwanted applications."
+      },
+      "discrepancies": [
+        "Remediation asks for real-time protection, cloud protection, and PUA protection. The check does not read those values."
+      ]
+    },
+    {
+      "id": "1.6.0.0",
+      "name": "Ensure All Servers Are Updated and Patched",
+      "levels": [
+        "1.6.0.0"
+      ],
+      "domain": 1,
+      "intent": "Apply web/content filtering controls to reduce access to malicious or disallowed destinations.",
+      "intentKey": "1.6.0.0_Web_Filtering",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "1.6.0.0_Web_Filtering",
+      "exporterCheckName": "Implement Web Filtering",
+      "alignment": "RELATED",
+      "alignmentNote": "Exporter check validates web filtering posture; SMB1001 1.6.0.0 requires server patching cadence and patch evidence.",
+      "supportsOfficialControlId": "1.6.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "displayName",
+          "expected": [
+            "*Web*Filter*",
+            "*Content*Filter*",
+            "*SMB1001-1.6*"
+          ],
+          "comparison": "contains",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "PowerShell -like. Any one pattern matches. Policy settings are stored as AdditionalProperties and not compared."
+        },
+        {
+          "name": "matching web-filter policies",
+          "expected": 1,
+          "comparison": ">=",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "The gate is a count of matching objects. No property value inside the object is required. A check that only proves something exists is recorded with comparison >= and expected 1. COMPLIANT when the count is at least 1; REVIEW_REQUIRED otherwise. RecommendedSolution text is Microsoft Defender for Endpoint Web Content Filtering or third-party solution. That string is not compared to a tenant value."
+        }
+      ],
+      "requiredPermissions": [
+        "DeviceManagementConfiguration.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Deploy web/content filtering policy and assign it to all managed endpoints."
+        ],
+        "portalPath": "Intune > Endpoint security > Attack surface reduction / Web protection > Create policy",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 1.6 Web Filtering",
+          "description": "Block malicious and disallowed categories",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 35,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Access to blocked web categories may be denied for end users."
+      },
+      "discrepancies": [
+        "Catalog name is Ensure All Servers Are Updated and Patched. Intent, exporter name, and remediation are web filtering. Alignment is RELATED and says the check does not prove server patch cadence."
+      ]
+    },
+    {
+      "id": "1.7.0.0",
+      "name": "Perform External Vulnerability Scanning",
+      "levels": [
+        "1.7.0.0"
+      ],
+      "domain": 1,
+      "intent": "Implement anti-spam, anti-malware, phishing, and safe-link style protections for email.",
+      "intentKey": "1.7.0.0_Email_Security",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "1.7.0.0_Email_Security",
+      "exporterCheckName": "Perform External Vulnerability Scanning",
+      "alignment": "RELATED",
+      "alignmentNote": "Defender for Office 365 protects email; it does not by itself satisfy quarterly external vulnerability scanning requirements.",
+      "supportsOfficialControlId": "1.7.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "subscribedSkus.servicePlans.servicePlanName",
+          "expected": "EASM|EXTERNAL|THREAT_INTELLIGENCE",
+          "comparison": "matches",
+          "source": "GET https://graph.microsoft.com/v1.0/subscribedSkus?$select=skuPartNumber,servicePlans",
+          "notes": "Get-SMB1001EasmSignal sets detected when any service plan name matches. This is a licence footprint, not evidence that a scan ran. The main script keeps ComplianceStatus at MANUAL_VALIDATION_REQUIRED."
+        },
+        {
+          "name": "AntiSpam",
+          "expected": 1,
+          "comparison": ">=",
+          "source": "Get-HostedContentFilterPolicy",
+          "notes": "Selected properties: Identity, Name, IsDefault, AdminDisplayName. Value is collected. The pass/fail gate does not compare it. The five counts are summed. On the main script the sum sets EmailSecurityBaselineEvidence.CollectionStatus, not the control ComplianceStatus. COMPLIANT when Exchange Online is connected and the sum is at least 1; REVIEW_REQUIRED when connected and the sum is 0; EXCHANGE_ONLINE_QUERY_REQUIRED when not connected. The device script writes that status onto the control itself."
+        },
+        {
+          "name": "AntiMalware",
+          "expected": 1,
+          "comparison": ">=",
+          "source": "Get-MalwareFilterPolicy",
+          "notes": "Selected properties: Identity, Name, IsDefault, Action. Value is collected. The pass/fail gate does not compare it. The five counts are summed. On the main script the sum sets EmailSecurityBaselineEvidence.CollectionStatus, not the control ComplianceStatus. COMPLIANT when Exchange Online is connected and the sum is at least 1; REVIEW_REQUIRED when connected and the sum is 0; EXCHANGE_ONLINE_QUERY_REQUIRED when not connected. The device script writes that status onto the control itself."
+        },
+        {
+          "name": "SafeLinks",
+          "expected": 1,
+          "comparison": ">=",
+          "source": "Get-SafeLinksPolicy",
+          "notes": "Selected properties: Identity, Name, IsEnabled, EnableSafeLinksForEmail, EnableForInternalSenders. Value is collected. The pass/fail gate does not compare it. The five counts are summed. On the main script the sum sets EmailSecurityBaselineEvidence.CollectionStatus, not the control ComplianceStatus. COMPLIANT when Exchange Online is connected and the sum is at least 1; REVIEW_REQUIRED when connected and the sum is 0; EXCHANGE_ONLINE_QUERY_REQUIRED when not connected. The device script writes that status onto the control itself."
+        },
+        {
+          "name": "SafeAttachments",
+          "expected": 1,
+          "comparison": ">=",
+          "source": "Get-SafeAttachmentPolicy",
+          "notes": "Selected properties: Identity, Name, IsEnabled, Action, ActionOnError. Value is collected. The pass/fail gate does not compare it. The five counts are summed. On the main script the sum sets EmailSecurityBaselineEvidence.CollectionStatus, not the control ComplianceStatus. COMPLIANT when Exchange Online is connected and the sum is at least 1; REVIEW_REQUIRED when connected and the sum is 0; EXCHANGE_ONLINE_QUERY_REQUIRED when not connected. The device script writes that status onto the control itself."
+        },
+        {
+          "name": "AntiPhish",
+          "expected": 1,
+          "comparison": ">=",
+          "source": "Get-AntiPhishPolicy",
+          "notes": "Selected properties: Identity, Name, Enabled, IsDefault. Value is collected. The pass/fail gate does not compare it. The five counts are summed. On the main script the sum sets EmailSecurityBaselineEvidence.CollectionStatus, not the control ComplianceStatus. COMPLIANT when Exchange Online is connected and the sum is at least 1; REVIEW_REQUIRED when connected and the sum is 0; EXCHANGE_ONLINE_QUERY_REQUIRED when not connected. The device script writes that status onto the control itself."
+        }
+      ],
+      "requiredPermissions": [
+        "Organization.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Enable anti-spam, anti-malware, anti-phish, Safe Links, and Safe Attachments policies for all mailboxes.",
+          "Validate Defender EASM onboarding state in Microsoft Defender portal.",
+          "Confirm recurring external vulnerability scanning cadence and coverage.",
+          "Review latest external scan findings and remediation SLA tracking.",
+          "Store scan reports and closure evidence for audit."
+        ],
+        "portalPath": "Microsoft Defender portal > Email & collaboration > Policies & rules",
+        "script": {
+          "@odata.type": "#custom.exchangeOnlineProtectionPolicySet",
+          "policy_groups": [
+            "AntiSpam",
+            "AntiMalware",
+            "AntiPhish",
+            "SafeLinks",
+            "SafeAttachments"
+          ],
+          "assignment_scope": "All recipients"
+        },
+        "licence": [
+          "Microsoft Defender for Office 365 Plan 1 or Business Premium"
+        ],
+        "effort": 45,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Some inbound messages may be quarantined or rewritten with Safe Links."
+      },
+      "discrepancies": [
+        "Catalog name is Perform External Vulnerability Scanning. Intent text is email security. The main exporter name matches the catalog. The device exporter name is Configure Email Spam & Virus Scanning.",
+        "Alignment is RELATED: Defender for Office 365 does not by itself satisfy quarterly external vulnerability scanning.",
+        "The device script does not call Get-SMB1001EasmSignal. It sets the control status from the Exchange Online policy-count rule. The main script nests that rule under EmailSecurityBaselineEvidence and leaves the control manual.",
+        "Query hint and source endpoints for this id name the five Exchange Online cmdlets. They do not mention the subscribedSkus EASM check.",
+        "Safe Links and Safe Attachments for official control 2.11.1.0 are collected here, not under 2.11.1.0."
+      ]
+    },
+    {
+      "id": "1.9.0.0",
+      "name": "Application Allow-Listing (Windows Defender Application Control)",
+      "levels": [
+        "1.9.0.0"
+      ],
+      "domain": 1,
+      "intent": "Restrict application execution to approved/trusted software controls.",
+      "intentKey": "1.9.0.0_Application_Control",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "1.9.0.0_Application_Control",
+      "exporterCheckName": "Application Allow-Listing (WDAC)",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "1.9.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "@odata.type",
+          "expected": "#microsoft.graph.windows10EndpointProtectionConfiguration",
+          "comparison": "equals",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "Selection filter."
+        },
+        {
+          "name": "displayName",
+          "expected": [
+            "*Application*Control*",
+            "*WDAC*",
+            "*AppLocker*",
+            "*SMB1001-1.9*"
+          ],
+          "comparison": "contains",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "PowerShell -like. Any one pattern matches. applicationGuard* and SmartScreen properties are stored and not compared. The export also stores the sentence Start in Audit Mode, transition to Enforcement after baseline. That mode is not tested."
+        },
+        {
+          "name": "matching application-control policies",
+          "expected": 1,
+          "comparison": ">=",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "The gate is a count of matching objects. No property value inside the object is required. A check that only proves something exists is recorded with comparison >= and expected 1. COMPLIANT when the count is at least 1; REVIEW_REQUIRED otherwise."
+        }
+      ],
+      "requiredPermissions": [
+        "DeviceManagementConfiguration.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Deploy WDAC/App Control policy in audit mode, validate events, then transition to enforcement mode."
+        ],
+        "portalPath": "Intune > Endpoint security > Attack surface reduction > App control for business",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 1.9 App Control",
+          "description": "WDAC baseline with audit-to-enforce path",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 75,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Unapproved applications may be blocked once enforcement is enabled."
+      },
+      "discrepancies": []
+    },
+    {
+      "id": "1.10.0.0",
+      "name": "Disable Office Macros",
+      "levels": [
+        "1.10.0.0"
+      ],
+      "domain": 1,
+      "intent": "Reduce macro/script abuse using hardened Office and ASR policy controls.",
+      "intentKey": "1.10.0.0_Office_Macro_Blocking",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "1.10.0.0_Office_Macro_ASR",
+      "exporterCheckName": "Disable Office Macros",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "1.10.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "@odata.type",
+          "expected": "#microsoft.graph.windows10EndpointProtectionConfiguration",
+          "comparison": "equals",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "Selection filter."
+        },
+        {
+          "name": "displayName",
+          "expected": [
+            "*Macro*",
+            "*ASR*",
+            "*Attack*Surface*",
+            "*SMB1001-1.10*"
+          ],
+          "comparison": "contains",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "PowerShell -like. Any one pattern matches."
+        },
+        {
+          "name": "defenderAttackSurfaceReductionRules.rule",
+          "expected": [
+            "3b576869-a4ec-4529-8536-b80a7769e899",
+            "75668c1f-73b5-4cf0-bb93-3ecf5cb7cc84",
+            "26190899-1602-49e8-8b27-eb1d0a1ce869",
+            "5beb7efe-fd9a-4556-801d-275e5ffc04cc",
+            "d4f940ab-401b-4efc-aadc-ad5f3c50688a",
+            "92e97fa1-2edf-4476-bdd6-9dd0b4dddc7b",
+            "be9ba2d9-53ea-4cdc-84e5-9b1eeee46550",
+            "01443614-cd74-433a-b99e-2ecdc07bfc25",
+            "d3e037e1-3eb8-44c8-a917-57927947596d"
+          ],
+          "comparison": "contains",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "These GUIDs are labels only: 3b576869-a4ec-4529-8536-b80a7769e899 = Block Office from creating executable content; 75668c1f-73b5-4cf0-bb93-3ecf5cb7cc84 = Block Office from injecting code into processes; 26190899-1602-49e8-8b27-eb1d0a1ce869 = Block Office communication apps from creating child processes; 5beb7efe-fd9a-4556-801d-275e5ffc04cc = Block execution of obfuscated scripts; d4f940ab-401b-4efc-aadc-ad5f3c50688a = Block Office from creating child processes; 92e97fa1-2edf-4476-bdd6-9dd0b4dddc7b = Block Win32 API calls from Office macros; be9ba2d9-53ea-4cdc-84e5-9b1eeee46550 = Block executable content from email and webmail; 01443614-cd74-433a-b99e-2ecdc07bfc25 = Block executable files unless they meet criteria; d3e037e1-3eb8-44c8-a917-57927947596d = Block JavaScript or VBScript from launching downloaded content. An unknown GUID is labeled Unknown ASR Rule. Rule state is stored and is not required to be block or audit."
+        },
+        {
+          "name": "matching macro or ASR policies",
+          "expected": 1,
+          "comparison": ">=",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "The gate is a count of matching objects. No property value inside the object is required. A check that only proves something exists is recorded with comparison >= and expected 1. COMPLIANT when the count is at least 1; NON_COMPLIANT otherwise. The policy name match is the gate, not the presence of a particular rule."
+        }
+      ],
+      "requiredPermissions": [
+        "DeviceManagementConfiguration.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Configure Attack Surface Reduction rules to block Office macro abuse and script-based execution paths."
+        ],
+        "portalPath": "Intune > Endpoint security > Attack surface reduction > Create policy",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 1.10 ASR Macro Protection",
+          "description": "Block high-risk Office macro behaviors",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 40,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Some legacy macro-enabled workflows may stop and require signed or trusted alternatives."
+      },
+      "discrepancies": [
+        "Intent key is 1.10.0.0_Office_Macro_Blocking. Collection key is 1.10.0.0_Office_Macro_ASR. The HTML report looks up intent with the collection key and therefore receives the default sentence."
+      ]
+    },
+    {
+      "id": "1.12.0.0",
+      "name": "Deploy Endpoint Detection & Response (EDR) Solution",
+      "levels": [
+        "1.12.0.0"
+      ],
+      "domain": 1,
+      "intent": "Ensure endpoint detection and response posture is enabled and centrally governed.",
+      "intentKey": "1.12.0.0_EDR_MDE",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "1.12.0.0_EDR_Defender_Endpoint",
+      "exporterCheckName": "Deploy Endpoint Detection & Response (EDR)",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "1.12.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "@odata.type",
+          "expected": "#microsoft.graph.windowsDefenderAdvancedThreatProtectionConfiguration",
+          "comparison": "equals",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "This type matches even when the display name does not. The name patterns are an alternative filter."
+        },
+        {
+          "name": "displayName",
+          "expected": [
+            "*Defender*Endpoint*",
+            "*MDE*",
+            "*SMB1001-1.12*"
+          ],
+          "comparison": "contains",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "PowerShell -like, used when the odata type is not the Defender ATP configuration type. allowSampleSharing and enableExpeditedTelemetryReporting are stored and not compared. Onboarding and offboarding blobs are replaced with [REDACTED - Present] when set."
+        },
+        {
+          "name": "matching EDR policies",
+          "expected": 1,
+          "comparison": ">=",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "The gate is a count of matching objects. No property value inside the object is required. A check that only proves something exists is recorded with comparison >= and expected 1. COMPLIANT when the count is at least 1; NON_COMPLIANT otherwise."
+        }
+      ],
+      "requiredPermissions": [
+        "DeviceManagementConfiguration.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Onboard all managed devices to Defender for Endpoint and assign endpoint detection and response configuration."
+        ],
+        "portalPath": "Intune > Endpoint security > Microsoft Defender for Endpoint > Open connector and policies",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 1.12 EDR Onboarding",
+          "description": "Enable Defender for Endpoint EDR integration",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Defender for Business or Defender for Endpoint Plan 2"
+        ],
+        "effort": 50,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Endpoints will send security telemetry; suspicious behavior may trigger automated response actions."
+      },
+      "discrepancies": [
+        "Intent key is 1.12.0.0_EDR_MDE. Collection key is 1.12.0.0_EDR_Defender_Endpoint, so the HTML intent lookup returns the default sentence.",
+        "The export lists capabilities Real-time threat detection, Automated investigation and response, Threat & Vulnerability Management, Advanced hunting, and Attack surface reduction. Those strings are not tested."
+      ]
+    },
+    {
+      "id": "2.11.1.0",
+      "name": "Enable Advanced Threat Protection (Safe Links and Safe Attachments)",
+      "levels": [
+        "2.11.1.0"
+      ],
+      "domain": 2,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "2.11.1.0_Advanced_Threat_Protection_Method_Strictness",
+      "exporterCheckName": "Enable Advanced Threat Protection (Safe Links and Safe Attachments)",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "2.11.1.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "authenticationMethodConfigurations.state",
+          "expected": "enabled",
+          "comparison": "matches",
+          "source": "GET https://graph.microsoft.com/v1.0/policies/authenticationMethodsPolicy",
+          "notes": "Get-SMB1001AuthMethodsSignal uses -match 'enabled'. Combined with the odata type below, a match adds the method to strict_methods_enabled. phishing_resistant_enabled is true when that list is not empty. This control stays MANUAL_VALIDATION_REQUIRED. The signal is not a pass/fail gate."
+        },
+        {
+          "name": "authenticationMethodConfigurations.@odata.type",
+          "expected": "fido2|windowsHelloForBusiness|x509Certificate",
+          "comparison": "matches",
+          "source": "GET https://graph.microsoft.com/v1.0/policies/authenticationMethodsPolicy",
+          "notes": "Phishing-resistant types recognised by Get-SMB1001AuthMethodsSignal. Other enabled methods are ignored by this signal."
+        }
+      ],
+      "requiredPermissions": [
+        "Policy.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Create and assign a policy that implements {ControlName}.",
+          "Review authenticationMethodsPolicy configurations for strict method enablement and enforcement state.",
+          "Confirm phishing-resistant methods are required for privileged and applicable user populations.",
+          "Validate Conditional Access dependencies that enforce these methods in live sign-in paths.",
+          "Capture policy screenshots or exported policy JSON as evidence."
+        ],
+        "portalPath": "Microsoft Intune admin center > Endpoint security / Devices > Create or edit policy and assign to target groups",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 {ExporterCheckId} Remediation",
+          "description": "Remediation template for {ControlName}",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 45,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Targeted users/devices may receive new security controls and may be prompted to restart or re-authenticate."
+      },
+      "discrepancies": [
+        "Catalog name is Safe Links and Safe Attachments. This control's collection does not call Get-SafeLinksPolicy or Get-SafeAttachmentPolicy. Those cmdlets run inside 1.7.0.0.",
+        "Id 2.11.1.0 does not match remediation pattern 2.11.0.0*, so the template is generic Intune text.",
+        "The device script does not collect this control."
+      ]
+    },
+    {
+      "id": "A.Snapshot.SecureScore",
+      "name": "Secure Score snapshot",
+      "levels": [
+        "A.Snapshot.SecureScore"
+      ],
+      "domain": null,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "existence",
+      "exporterCheckId": "A.M365TenantWideSMB1001Settings",
+      "exporterCheckName": "Secure Score snapshot",
+      "alignment": "NONE",
+      "alignmentNote": "Not an official catalog control. Included so the check is not dropped.",
+      "supportsOfficialControlId": null,
+      "inOfficialCatalog": false,
+      "settings": [
+        {
+          "name": "secureScoreControlProfiles",
+          "expected": null,
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/security/secureScoreControlProfiles",
+          "notes": "Snapshot only. No control score is compared."
+        },
+        {
+          "name": "secureScores",
+          "expected": null,
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/security/secureScores",
+          "notes": "Snapshot only. No minimum score is coded."
+        }
+      ],
+      "requiredPermissions": [
+        "SecurityEvents.Read.All"
+      ],
+      "remediation": {
+        "steps": [],
+        "portalPath": null,
+        "script": null,
+        "licence": [],
+        "effort": null,
+        "rollback": null,
+        "userImpact": null
+      },
+      "discrepancies": [
+        "Part of Get-SMB1001M365TenantWideSettings. The device script does not collect this snapshot."
+      ]
+    }
+  ]
+}

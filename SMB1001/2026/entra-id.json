@@ -1,0 +1,888 @@
+{
+  "service": "entra-id",
+  "description": "Identity, Conditional Access, authentication methods, authorization policy, directory roles, and guest or external collaboration values the scripts actually read.",
+  "source": {
+    "repository": "https://github.com/directorcia/patron",
+    "branch": "master",
+    "commit": "5122c32c1c8d389a7c5c4797a0f72a93593d75ca",
+    "scripts": [
+      "smb1001/Export-SMB1001Controls.ps1",
+      "smb1001/export-smb1001devicecontrols.ps1"
+    ],
+    "note": "Text from Get-SMB1001OfficialControlCatalog, Get-SMB1001ControlIntent, Get-SMB1001ExporterAlignmentOverrides, Get-SMB1001ManualControlDefinitions, Get-SMB1001ControlDomain, and Get-SMB1001RemediationTemplate was produced by parsing those functions and calling them. Remediation objects use status GAP so the COMPLIANT status override does not rewrite them. Expected values that are buried in collection logic were read from the functions and written here."
+  },
+  "declaredGraphScopes": {
+    "Export-SMB1001Controls.ps1": [
+      "DeviceManagementConfiguration.Read.All",
+      "DeviceManagementApps.Read.All",
+      "DeviceManagementManagedDevices.Read.All",
+      "DeviceManagementServiceConfig.Read.All",
+      "Policy.Read.All",
+      "Application.Read.All",
+      "RoleManagement.Read.Directory",
+      "RoleManagement.Read.All",
+      "Organization.Read.All",
+      "Directory.Read.All",
+      "User.Read.All",
+      "Group.Read.All",
+      "SecurityEvents.Read.All",
+      "SharePointTenantSettings.Read.All",
+      "Reports.Read.All"
+    ],
+    "export-smb1001devicecontrols.ps1": [
+      "DeviceManagementConfiguration.Read.All",
+      "DeviceManagementApps.Read.All",
+      "DeviceManagementManagedDevices.Read.All",
+      "DeviceManagementServiceConfig.Read.All",
+      "RoleManagement.Read.Directory",
+      "Organization.Read.All",
+      "Directory.Read.All",
+      "User.Read.All",
+      "Group.Read.All",
+      "SecurityEvents.Read.All"
+    ]
+  },
+  "remediationStatusOverride": {
+    "statusMatch": "COMPLIANT|CAPABILITY_AVAILABLE",
+    "effect": "Get-SMB1001RemediationTemplate uses -match. NON_COMPLIANT and PARTIALLY_COMPLIANT also match COMPLIANT, so a failing result still receives the no-change text below. Objects in these files are the switch text, captured with status GAP.",
+    "primaryFix": "No immediate remediation required. Maintain current configuration and continue monitoring for drift.",
+    "userImpact": "No immediate end-user impact expected while control remains compliant.",
+    "effort": 10,
+    "rollback": "Not applicable while no remediation change is being applied.",
+    "manualOrReviewUserImpact": "Validation step required before enforcement: {StatusReason}"
+  },
+  "controlCount": 11,
+  "controls": [
+    {
+      "id": "1.1.0.0",
+      "name": "Engage a Technical Support Specialist (MSP with GDAP)",
+      "levels": [
+        "1.1.0.0"
+      ],
+      "domain": 1,
+      "intent": "Limit privileged role exposure and validate controlled GDAP/admin role usage.",
+      "intentKey": "1.1.0.0_GDAP_MSP_Access",
+      "automated": true,
+      "assessmentMode": "threshold",
+      "exporterCheckId": "1.1.0.0_GDAP_MSP_Access",
+      "exporterCheckName": "Engage Technical Support Specialist (GDAP)",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "1.1.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "directoryRole.displayName",
+          "expected": "Global Administrator",
+          "comparison": "equals",
+          "source": "GET https://graph.microsoft.com/v1.0/directoryRoles?$select=id,displayName,description",
+          "notes": "The member-count gate uses this display name. The check does not query GDAP relationship objects."
+        },
+        {
+          "name": "Global Administrator member count",
+          "expected": 2,
+          "comparison": "<=",
+          "source": "GET https://graph.microsoft.com/v1.0/directoryRoles/{id}/members?$select=id",
+          "notes": "COMPLIANT when the activated Global Administrator role has at most 2 members. Otherwise REVIEW_REQUIRED. The remediation template uses roleDefinitionId 62e90394-69f5-4237-9190-012177145e10, which is the well-known Global Administrator role template. The check itself does not compare that GUID."
+        }
+      ],
+      "requiredPermissions": [
+        "RoleManagement.Read.Directory",
+        "Directory.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Reduce Global Administrator assignments to a minimal set and use GDAP-eligible delegated administration for support access."
+        ],
+        "portalPath": "Microsoft Entra admin center > Roles and administrators > Global Administrator",
+        "script": {
+          "@odata.type": "#microsoft.graph.unifiedRoleAssignment",
+          "roleDefinitionId": "62e90394-69f5-4237-9190-012177145e10",
+          "principalId": "<group-or-user-object-id>",
+          "directoryScopeId": "/"
+        },
+        "licence": [
+          "Microsoft Entra ID P1"
+        ],
+        "effort": 60,
+        "rollback": "Re-add impacted admin principals to Global Administrator if emergency access is required.",
+        "userImpact": "Privileged users may lose standing Global Administrator rights and require elevation workflows."
+      },
+      "discrepancies": [
+        "Catalog title is MSP with GDAP. The collection counts Global Administrator members and does not read GDAP.",
+        "Both scripts use the same member-count gate."
+      ]
+    },
+    {
+      "id": "2.1.0.0",
+      "name": "Deactivate Unused Accounts",
+      "levels": [
+        "2.1.0.0"
+      ],
+      "domain": 2,
+      "intent": "Enforce tenant-level password policy and resilient authentication defaults.",
+      "intentKey": "2.1.0.0_Password_Policy",
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "2.1.0.0_Password_Policies",
+      "exporterCheckName": "Configure Strong Password Policies",
+      "alignment": "RELATED",
+      "alignmentNote": "Exporter check inspects password/auth baseline settings, which are related to passphrase strength requirements.",
+      "supportsOfficialControlId": "2.3.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "defaultUserRolePermissions.allowedToCreateApps",
+          "expected": null,
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/policies/authorizationPolicy",
+          "notes": "Value is collected. The pass/fail gate does not compare it. The script does not require this flag to be false."
+        },
+        {
+          "name": "defaultUserRolePermissions.allowedToCreateSecurityGroups",
+          "expected": null,
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/policies/authorizationPolicy",
+          "notes": "Value is collected. The pass/fail gate does not compare it. The script does not require this flag to be false."
+        },
+        {
+          "name": "defaultUserRolePermissions.allowedToReadOtherUsers",
+          "expected": null,
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/policies/authorizationPolicy",
+          "notes": "Value is collected. The pass/fail gate does not compare it. The script does not require this flag to be false or true."
+        },
+        {
+          "name": "allowEmailVerifiedUsersToJoinOrganization",
+          "expected": null,
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/policies/authorizationPolicy",
+          "notes": "Value is collected. The pass/fail gate does not compare it. Read by the main script only. The device script does not read this property."
+        },
+        {
+          "name": "guestUserRoleId",
+          "expected": null,
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/policies/authorizationPolicy",
+          "notes": "Value is collected. The pass/fail gate does not compare it. Read by the main script only. No required guest role id is coded."
+        }
+      ],
+      "requiredPermissions": [
+        "Policy.Read.All",
+        "User.Read.All",
+        "Directory.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Apply strong password protection and banned-password controls for all cloud identities."
+        ],
+        "portalPath": "Microsoft Entra admin center > Protection > Authentication methods / Password protection",
+        "script": {
+          "@odata.type": "#microsoft.graph.authenticationMethodsPolicy",
+          "registrationEnforcement": {
+            "authenticationMethodsRegistrationCampaign": {
+              "state": "enabled"
+            }
+          }
+        },
+        "licence": [
+          "Microsoft Entra ID P1"
+        ],
+        "effort": 30,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Users may be prompted to update weak passwords and register stronger authentication methods."
+      },
+      "discrepancies": [
+        "Catalog name is Deactivate Unused Accounts. Intent key 2.1.0.0_Password_Policy describes password policy. Exporter name is Configure Strong Password Policies. Alignment maps this check to official 2.3.0.0 (RELATED).",
+        "Calling Get-SMB1001ControlIntent with the bare id 2.1.0.0, or with collection key 2.1.0.0_Password_Policies, returns the default intent. The password sentence is stored only under 2.1.0.0_Password_Policy.",
+        "No minimum password length, complexity, lockout, or banned-password value is compared. ComplianceStatus is MANUAL_VALIDATION_REQUIRED.",
+        "Remediation text for id 2.1.0.0 is password protection and banned-password controls, matching the exporter theme rather than the catalog name. The graph template sets registrationEnforcement.authenticationMethodsRegistrationCampaign.state to enabled. That value is not a collection check.",
+        "The device script reads only the three defaultUserRolePermissions flags, sets the same manual status, and adds the note Password policy configured via Azure AD Password Protection. It does not query users."
+      ]
+    },
+    {
+      "id": "2.3.0.0",
+      "name": "Enforce Complex Passphrases",
+      "levels": [
+        "2.3.0.0"
+      ],
+      "domain": 2,
+      "intent": "Maintain controlled account lifecycle and privileged account governance.",
+      "intentKey": "2.3.0.0_Account_Management",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "2.3.0.0_Account_Management",
+      "exporterCheckName": "Account Management",
+      "alignment": "RELATED",
+      "alignmentNote": "Exporter check reviews account lifecycle and privileged account state, related to deactivating unused accounts.",
+      "supportsOfficialControlId": "2.1.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "user objects",
+          "expected": 1,
+          "comparison": ">=",
+          "source": "GET https://graph.microsoft.com/v1.0/users?$select=id,userPrincipalName,displayName,accountEnabled,userType,createdDateTime,lastPasswordChangeDateTime",
+          "notes": "The gate is a count of matching objects. No property value inside the object is required. A check that only proves something exists is recorded with comparison >= and expected 1. COMPLIANT when the count is at least 1; REVIEW_REQUIRED otherwise. Any returned user satisfies the gate. accountEnabled true or false, userType Guest or Member, and lastPasswordChangeDateTime are counted or stored and are not an unused-account test."
+        },
+        {
+          "name": "directoryRole member count",
+          "expected": null,
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/directoryRoles/{id}/members?$select=id",
+          "notes": "Member counts are stored per activated directory role. Unlike control 1.1.0.0, no maximum is applied."
+        }
+      ],
+      "requiredPermissions": [
+        "User.Read.All",
+        "Directory.Read.All",
+        "RoleManagement.Read.Directory",
+        "Directory.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Implement account lifecycle controls to disable stale accounts and review privileged role assignments regularly."
+        ],
+        "portalPath": "Microsoft Entra admin center > Users / Roles and administrators",
+        "script": {
+          "@odata.type": "#custom.accountLifecycleRemediation",
+          "actions": [
+            "Disable inactive accounts",
+            "Review privileged assignments",
+            "Require approval workflow for reactivation"
+          ]
+        },
+        "licence": [
+          "Microsoft Entra ID P1"
+        ],
+        "effort": 45,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Inactive or non-compliant accounts may be disabled until validated by administrators."
+      },
+      "discrepancies": [
+        "Catalog name is Enforce Complex Passphrases. The check is account inventory. Alignment maps it to official 2.1.0.0 (RELATED), Deactivate Unused Accounts.",
+        "The device script does not collect 2.3.0.0."
+      ]
+    },
+    {
+      "id": "2.4.0.0",
+      "name": "Use Password Manager for Administrative Accounts",
+      "levels": [
+        "2.4.0.0"
+      ],
+      "domain": 2,
+      "intent": "Limit session persistence and enforce re-authentication controls.",
+      "intentKey": "2.4.0.0_Session_Management",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "2.4.0.0_Session_Management",
+      "exporterCheckName": "Session Management",
+      "alignment": "NONE",
+      "alignmentNote": "No direct SMB1001:2026 control mapping is defined for this exporter session-management check.",
+      "supportsOfficialControlId": null,
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "conditionalAccess.sessionControls",
+          "expected": [
+            "SignInFrequency",
+            "PersistentBrowser",
+            "ApplicationEnforcedRestrictions",
+            "CloudAppSecurity"
+          ],
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/identity/conditionalAccess/policies",
+          "notes": "A policy matches when SessionControls is present and any one of these properties is set. COMPLIANT when at least one such policy exists; otherwise REVIEW_REQUIRED. No sign-in frequency, persistence mode, or browser value is required."
+        }
+      ],
+      "requiredPermissions": [
+        "Policy.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Create Conditional Access session controls for sign-in frequency and persistent browser restrictions."
+        ],
+        "portalPath": "Microsoft Entra admin center > Protection > Conditional Access > Policies",
+        "script": {
+          "@odata.type": "#microsoft.graph.conditionalAccessPolicy",
+          "displayName": "SMB1001 2.4 Session Controls",
+          "state": "enabledForReportingButNotEnforced",
+          "conditions": {
+            "users": {
+              "includeUsers": [
+                "All"
+              ]
+            },
+            "applications": {
+              "includeApplications": [
+                "All"
+              ]
+            }
+          },
+          "grantControls": {
+            "operator": "OR",
+            "builtInControls": [
+              "mfa"
+            ]
+          }
+        },
+        "licence": [
+          "Microsoft Entra ID P1"
+        ],
+        "effort": 35,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Users may be prompted to re-authenticate more frequently."
+      },
+      "discrepancies": [
+        "Catalog name is Use Password Manager for Administrative Accounts. Alignment is NONE, so this session check does not satisfy that catalog control. No password-manager setting is read.",
+        "Remediation for id 2.4.0.0 is Conditional Access session controls, because the switch matches 2.4.0.0*. The graph template sets state enabledForReportingButNotEnforced, includeUsers All, includeApplications All, and grantControls builtInControls mfa. None of those are collection requirements.",
+        "The device script does not collect 2.4.0.0."
+      ]
+    },
+    {
+      "id": "2.5.0.0",
+      "name": "Implement MFA for All Users",
+      "levels": [
+        "2.5.0.0"
+      ],
+      "domain": 2,
+      "intent": "Require multifactor authentication with strong methods for relevant access paths.",
+      "intentKey": "2.5.0.0_MFA_Configuration",
+      "automated": false,
+      "assessmentMode": "hardcoded-compliant",
+      "exporterCheckId": "2.5.0.0_MFA_Configuration",
+      "exporterCheckName": "Configure Multi-Factor Authentication",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "2.5.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "authenticationMethodConfigurations.state",
+          "expected": "enabled",
+          "comparison": "matches",
+          "source": "GET https://graph.microsoft.com/v1.0/policies/authenticationMethodsPolicy",
+          "notes": "Get-SMB1001AuthMethodsSignal uses -match 'enabled'. Combined with the odata type below, a match adds the method to strict_methods_enabled. phishing_resistant_enabled is true when that list is not empty. This control stays MANUAL_VALIDATION_REQUIRED. The signal is not a pass/fail gate."
+        },
+        {
+          "name": "authenticationMethodConfigurations.@odata.type",
+          "expected": "fido2|windowsHelloForBusiness|x509Certificate",
+          "comparison": "matches",
+          "source": "GET https://graph.microsoft.com/v1.0/policies/authenticationMethodsPolicy",
+          "notes": "Phishing-resistant types recognised by Get-SMB1001AuthMethodsSignal. Other enabled methods are ignored by this signal."
+        },
+        {
+          "name": "authenticationMethodsPolicy",
+          "expected": null,
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/policies/authenticationMethodsPolicy",
+          "notes": "RegistrationEnforcement, SystemCredentialPreferences, and each method id, state, and @odata.type are stored. ComplianceStatus is the literal COMPLIANT when the read succeeds. Method state is not required to be enabled."
+        }
+      ],
+      "requiredPermissions": [
+        "Policy.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Enforce MFA for all users with phishing-resistant methods prioritized for privileged accounts."
+        ],
+        "portalPath": "Microsoft Entra admin center > Protection > Authentication methods and Conditional Access",
+        "script": {
+          "@odata.type": "#microsoft.graph.conditionalAccessPolicy",
+          "displayName": "SMB1001 2.5 MFA Enforcement",
+          "state": "enabledForReportingButNotEnforced",
+          "conditions": {
+            "users": {
+              "includeUsers": [
+                "All"
+              ]
+            },
+            "applications": {
+              "includeApplications": [
+                "All"
+              ]
+            }
+          },
+          "grantControls": {
+            "operator": "OR",
+            "builtInControls": [
+              "mfa"
+            ]
+          }
+        },
+        "licence": [
+          "Microsoft Entra ID P1"
+        ],
+        "effort": 30,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Users must complete MFA challenges during sign-in based on policy scope."
+      },
+      "discrepancies": [
+        "The pass/fail result does not depend on a setting value. A successful read is marked COMPLIANT.",
+        "The device script stores the same policy fields, does not compute the phishing-resistant signal, and also hardcodes COMPLIANT.",
+        "Remediation says enforce MFA and prioritise phishing-resistant methods. That text is not what the check evaluates."
+      ]
+    },
+    {
+      "id": "2.5.1.0",
+      "name": "Configure MFA for Administrators",
+      "levels": [
+        "2.5.1.0"
+      ],
+      "domain": 2,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "2.5.1.0_Phishing_Resistant_MFA",
+      "exporterCheckName": "Configure MFA for Administrators",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "2.5.1.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "authenticationMethodConfigurations.state",
+          "expected": "enabled",
+          "comparison": "matches",
+          "source": "GET https://graph.microsoft.com/v1.0/policies/authenticationMethodsPolicy",
+          "notes": "Get-SMB1001AuthMethodsSignal uses -match 'enabled'. Combined with the odata type below, a match adds the method to strict_methods_enabled. phishing_resistant_enabled is true when that list is not empty. This control stays MANUAL_VALIDATION_REQUIRED. The signal is not a pass/fail gate."
+        },
+        {
+          "name": "authenticationMethodConfigurations.@odata.type",
+          "expected": "fido2|windowsHelloForBusiness|x509Certificate",
+          "comparison": "matches",
+          "source": "GET https://graph.microsoft.com/v1.0/policies/authenticationMethodsPolicy",
+          "notes": "Phishing-resistant types recognised by Get-SMB1001AuthMethodsSignal. Other enabled methods are ignored by this signal."
+        }
+      ],
+      "requiredPermissions": [
+        "Policy.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Create and assign a policy that implements {ControlName}.",
+          "Review authenticationMethodsPolicy configurations for strict method enablement and enforcement state.",
+          "Confirm phishing-resistant methods are required for privileged and applicable user populations.",
+          "Validate Conditional Access dependencies that enforce these methods in live sign-in paths.",
+          "Capture policy screenshots or exported policy JSON as evidence."
+        ],
+        "portalPath": "Microsoft Intune admin center > Endpoint security / Devices > Create or edit policy and assign to target groups",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 {ExporterCheckId} Remediation",
+          "description": "Remediation template for {ControlName}",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 45,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Targeted users/devices may receive new security controls and may be prompted to restart or re-authenticate."
+      },
+      "discrepancies": [
+        "No administrator-only MFA policy is queried. The evidence is the tenant authentication-methods signal.",
+        "Id 2.5.1.0 does not match remediation pattern 2.5.0.0*, so the template is the generic Intune device-configuration text.",
+        "The device script does not collect this control."
+      ]
+    },
+    {
+      "id": "2.6.0.0",
+      "name": "Secure Privileged Access with Conditional Access",
+      "levels": [
+        "2.6.0.0"
+      ],
+      "domain": 2,
+      "intent": "Enforce risk-aware conditional access policies for identity and device posture.",
+      "intentKey": "2.6.0.0_Conditional_Access",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "2.6.0.0_Conditional_Access",
+      "exporterCheckName": "Implement Conditional Access Policies",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "2.6.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "conditional access policies",
+          "expected": 1,
+          "comparison": ">=",
+          "source": "GET https://graph.microsoft.com/v1.0/identity/conditionalAccess/policies",
+          "notes": "The gate is a count of matching objects. No property value inside the object is required. A check that only proves something exists is recorded with comparison >= and expected 1. COMPLIANT when the count is at least 1; NON_COMPLIANT otherwise. Disabled policies count. State is also tallied for enabled, enabledForReportingButNotEnforced, and disabled, and none of those states is required."
+        },
+        {
+          "name": "grantControls.builtInControls",
+          "expected": "mfa",
+          "comparison": "contains",
+          "source": "Remediation template New-SMB1001GraphCreateTemplate conditionalAccess",
+          "notes": "Template value only. The collection does not require builtInControls to contain mfa, a compliant device, or a privileged-role scope."
+        }
+      ],
+      "requiredPermissions": [
+        "Policy.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Create or enable Conditional Access policies that require MFA and compliant devices for privileged and remote access."
+        ],
+        "portalPath": "Microsoft Entra admin center > Protection > Conditional Access > Policies > New policy",
+        "script": {
+          "@odata.type": "#microsoft.graph.conditionalAccessPolicy",
+          "displayName": "SMB1001 2.6 Conditional Access Baseline",
+          "state": "enabledForReportingButNotEnforced",
+          "conditions": {
+            "users": {
+              "includeUsers": [
+                "All"
+              ]
+            },
+            "applications": {
+              "includeApplications": [
+                "All"
+              ]
+            }
+          },
+          "grantControls": {
+            "operator": "OR",
+            "builtInControls": [
+              "mfa"
+            ]
+          }
+        },
+        "licence": [
+          "Microsoft Entra ID P1"
+        ],
+        "effort": 40,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Access from unmanaged or risky sign-ins may be blocked until requirements are met."
+      },
+      "discrepancies": [
+        "Catalog name is Secure Privileged Access with Conditional Access. The gate is any policy object, not a privileged-access policy.",
+        "Both scripts use the same count gate."
+      ]
+    },
+    {
+      "id": "2.6.1.0",
+      "name": "Block Legacy Authentication",
+      "levels": [
+        "2.6.1.0"
+      ],
+      "domain": 2,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "2.6.1.0_Block_Legacy_Authentication",
+      "exporterCheckName": "Block Legacy Authentication",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "2.6.1.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "authenticationMethodConfigurations.state",
+          "expected": "enabled",
+          "comparison": "matches",
+          "source": "GET https://graph.microsoft.com/v1.0/policies/authenticationMethodsPolicy",
+          "notes": "Get-SMB1001AuthMethodsSignal uses -match 'enabled'. Combined with the odata type below, a match adds the method to strict_methods_enabled. phishing_resistant_enabled is true when that list is not empty. This control stays MANUAL_VALIDATION_REQUIRED. The signal is not a pass/fail gate."
+        },
+        {
+          "name": "authenticationMethodConfigurations.@odata.type",
+          "expected": "fido2|windowsHelloForBusiness|x509Certificate",
+          "comparison": "matches",
+          "source": "GET https://graph.microsoft.com/v1.0/policies/authenticationMethodsPolicy",
+          "notes": "Phishing-resistant types recognised by Get-SMB1001AuthMethodsSignal. Other enabled methods are ignored by this signal."
+        }
+      ],
+      "requiredPermissions": [
+        "Policy.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Create and assign a policy that implements {ControlName}.",
+          "Review authenticationMethodsPolicy configurations for strict method enablement and enforcement state.",
+          "Confirm phishing-resistant methods are required for privileged and applicable user populations.",
+          "Validate Conditional Access dependencies that enforce these methods in live sign-in paths.",
+          "Capture policy screenshots or exported policy JSON as evidence."
+        ],
+        "portalPath": "Microsoft Intune admin center > Endpoint security / Devices > Create or edit policy and assign to target groups",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 {ExporterCheckId} Remediation",
+          "description": "Remediation template for {ControlName}",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 45,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Targeted users/devices may receive new security controls and may be prompted to restart or re-authenticate."
+      },
+      "discrepancies": [
+        "Legacy authentication is not tested. clientAppTypes is not compared to exchangeActiveSync or other. The evidence is the authentication-methods signal.",
+        "Id 2.6.1.0 does not match remediation pattern 2.6.0.0*, so the template is generic Intune text.",
+        "The device script does not collect this control."
+      ]
+    },
+    {
+      "id": "2.9.1.0",
+      "name": "Review Administrative Group Memberships",
+      "levels": [
+        "2.9.1.0"
+      ],
+      "domain": 2,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "2.9.1.0_Administrative_Group_Membership",
+      "exporterCheckName": "Review Administrative Group Memberships",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "2.9.1.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "authenticationMethodConfigurations.state",
+          "expected": "enabled",
+          "comparison": "matches",
+          "source": "GET https://graph.microsoft.com/v1.0/policies/authenticationMethodsPolicy",
+          "notes": "Get-SMB1001AuthMethodsSignal uses -match 'enabled'. Combined with the odata type below, a match adds the method to strict_methods_enabled. phishing_resistant_enabled is true when that list is not empty. This control stays MANUAL_VALIDATION_REQUIRED. The signal is not a pass/fail gate."
+        },
+        {
+          "name": "authenticationMethodConfigurations.@odata.type",
+          "expected": "fido2|windowsHelloForBusiness|x509Certificate",
+          "comparison": "matches",
+          "source": "GET https://graph.microsoft.com/v1.0/policies/authenticationMethodsPolicy",
+          "notes": "Phishing-resistant types recognised by Get-SMB1001AuthMethodsSignal. Other enabled methods are ignored by this signal."
+        }
+      ],
+      "requiredPermissions": [
+        "Policy.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Create and assign a policy that implements {ControlName}.",
+          "Review authenticationMethodsPolicy configurations for strict method enablement and enforcement state.",
+          "Confirm phishing-resistant methods are required for privileged and applicable user populations.",
+          "Validate Conditional Access dependencies that enforce these methods in live sign-in paths.",
+          "Capture policy screenshots or exported policy JSON as evidence."
+        ],
+        "portalPath": "Microsoft Intune admin center > Endpoint security / Devices > Create or edit policy and assign to target groups",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 {ExporterCheckId} Remediation",
+          "description": "Remediation template for {ControlName}",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 45,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Targeted users/devices may receive new security controls and may be prompted to restart or re-authenticate."
+      },
+      "discrepancies": [
+        "Administrative group membership is not queried. The evidence is the authentication-methods signal. Role membership is collected under 1.1.0.0 and 2.3.0.0 instead.",
+        "Id 2.9.1.0 does not match remediation pattern 2.9.0.0*, so the template is generic Intune text.",
+        "The device script does not collect this control."
+      ]
+    },
+    {
+      "id": "2.10.1.0",
+      "name": "Configure MFA for Remote Access (VPN)",
+      "levels": [
+        "2.10.1.0"
+      ],
+      "domain": 2,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "manual",
+      "exporterCheckId": "2.10.1.0_MFA_for_Remote_Access",
+      "exporterCheckName": "Configure MFA for Remote Access (VPN)",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "2.10.1.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "authenticationMethodConfigurations.state",
+          "expected": "enabled",
+          "comparison": "matches",
+          "source": "GET https://graph.microsoft.com/v1.0/policies/authenticationMethodsPolicy",
+          "notes": "Get-SMB1001AuthMethodsSignal uses -match 'enabled'. Combined with the odata type below, a match adds the method to strict_methods_enabled. phishing_resistant_enabled is true when that list is not empty. This control stays MANUAL_VALIDATION_REQUIRED. The signal is not a pass/fail gate."
+        },
+        {
+          "name": "authenticationMethodConfigurations.@odata.type",
+          "expected": "fido2|windowsHelloForBusiness|x509Certificate",
+          "comparison": "matches",
+          "source": "GET https://graph.microsoft.com/v1.0/policies/authenticationMethodsPolicy",
+          "notes": "Phishing-resistant types recognised by Get-SMB1001AuthMethodsSignal. Other enabled methods are ignored by this signal."
+        }
+      ],
+      "requiredPermissions": [
+        "Policy.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Create and assign a policy that implements {ControlName}.",
+          "Review authenticationMethodsPolicy configurations for strict method enablement and enforcement state.",
+          "Confirm phishing-resistant methods are required for privileged and applicable user populations.",
+          "Validate Conditional Access dependencies that enforce these methods in live sign-in paths.",
+          "Capture policy screenshots or exported policy JSON as evidence."
+        ],
+        "portalPath": "Microsoft Intune admin center > Endpoint security / Devices > Create or edit policy and assign to target groups",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 {ExporterCheckId} Remediation",
+          "description": "Remediation template for {ControlName}",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 45,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Targeted users/devices may receive new security controls and may be prompted to restart or re-authenticate."
+      },
+      "discrepancies": [
+        "No VPN or remote-access MFA policy is queried. The evidence is the authentication-methods signal.",
+        "Id 2.10.1.0 does not match remediation pattern 2.10.0.0*, so the template is generic Intune text.",
+        "The device script does not collect this control."
+      ]
+    },
+    {
+      "id": "A.Snapshot.IdentityAndAccess",
+      "name": "Tenant-wide identity endpoints with no value gate",
+      "levels": [
+        "A.Snapshot.IdentityAndAccess"
+      ],
+      "domain": null,
+      "intent": "Validate that implemented policy objects satisfy the SMB1001 control objective.",
+      "intentKey": null,
+      "automated": false,
+      "assessmentMode": "existence",
+      "exporterCheckId": "A.M365TenantWideSMB1001Settings",
+      "exporterCheckName": "Tenant-wide identity endpoints with no value gate",
+      "alignment": "NONE",
+      "alignmentNote": "Not an official catalog control. Included so the check is not dropped.",
+      "supportsOfficialControlId": null,
+      "inOfficialCatalog": false,
+      "settings": [
+        {
+          "name": "organization",
+          "expected": null,
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/organization",
+          "notes": "Snapshot only. No property is compared."
+        },
+        {
+          "name": "subscribedSkus",
+          "expected": null,
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/subscribedSkus",
+          "notes": "Snapshot only. EASM and Intune plan name checks are on other controls."
+        },
+        {
+          "name": "domains",
+          "expected": null,
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/domains",
+          "notes": "Snapshot only. Domain.Read.All is not in the script's requiredScopes list."
+        },
+        {
+          "name": "identitySecurityDefaultsEnforcementPolicy",
+          "expected": null,
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/policies/identitySecurityDefaultsEnforcementPolicy",
+          "notes": "The policy object is retrieved. isEnabled is not compared."
+        },
+        {
+          "name": "conditionalAccess named locations",
+          "expected": null,
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/identity/conditionalAccess/namedLocations",
+          "notes": "Snapshot only. No named-location requirement is coded."
+        },
+        {
+          "name": "directory role assignments",
+          "expected": null,
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/roleManagement/directory/roleAssignments",
+          "notes": "Snapshot only. This is a different API from the directoryRoles member lookup used by 1.1.0.0."
+        }
+      ],
+      "requiredPermissions": [
+        "Organization.Read.All",
+        "Policy.Read.All",
+        "RoleManagement.Read.Directory",
+        "RoleManagement.Read.All"
+      ],
+      "remediation": {
+        "steps": [],
+        "portalPath": null,
+        "script": null,
+        "licence": [],
+        "effort": null,
+        "rollback": null,
+        "userImpact": null
+      },
+      "discrepancies": [
+        "These rows are the IdentityAndAccess endpoints in Get-SMB1001M365TenantWideSettings that no per-control gate evaluates. The function sets CAPABILITY_AVAILABLE when any snapshot endpoint succeeds and returns objects, otherwise it leaves REVIEW_REQUIRED.",
+        "The device script does not collect A.M365TenantWideSMB1001Settings and does not request Policy.Read.All, Application.Read.All, RoleManagement.Read.All, SharePointTenantSettings.Read.All, or Reports.Read.All."
+      ]
+    }
+  ]
+}

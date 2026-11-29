@@ -1,0 +1,953 @@
+{
+  "service": "intune-devices",
+  "description": "Intune device configuration, compliance, enrollment, app protection, update, BitLocker, Edge, and inventory checks.",
+  "source": {
+    "repository": "https://github.com/directorcia/patron",
+    "branch": "master",
+    "commit": "5122c32c1c8d389a7c5c4797a0f72a93593d75ca",
+    "scripts": [
+      "smb1001/Export-SMB1001Controls.ps1",
+      "smb1001/export-smb1001devicecontrols.ps1"
+    ],
+    "note": "Text from Get-SMB1001OfficialControlCatalog, Get-SMB1001ControlIntent, Get-SMB1001ExporterAlignmentOverrides, Get-SMB1001ManualControlDefinitions, Get-SMB1001ControlDomain, and Get-SMB1001RemediationTemplate was produced by parsing those functions and calling them. Remediation objects use status GAP so the COMPLIANT status override does not rewrite them. Expected values that are buried in collection logic were read from the functions and written here."
+  },
+  "declaredGraphScopes": {
+    "Export-SMB1001Controls.ps1": [
+      "DeviceManagementConfiguration.Read.All",
+      "DeviceManagementApps.Read.All",
+      "DeviceManagementManagedDevices.Read.All",
+      "DeviceManagementServiceConfig.Read.All",
+      "Policy.Read.All",
+      "Application.Read.All",
+      "RoleManagement.Read.Directory",
+      "RoleManagement.Read.All",
+      "Organization.Read.All",
+      "Directory.Read.All",
+      "User.Read.All",
+      "Group.Read.All",
+      "SecurityEvents.Read.All",
+      "SharePointTenantSettings.Read.All",
+      "Reports.Read.All"
+    ],
+    "export-smb1001devicecontrols.ps1": [
+      "DeviceManagementConfiguration.Read.All",
+      "DeviceManagementApps.Read.All",
+      "DeviceManagementManagedDevices.Read.All",
+      "DeviceManagementServiceConfig.Read.All",
+      "RoleManagement.Read.Directory",
+      "Organization.Read.All",
+      "Directory.Read.All",
+      "User.Read.All",
+      "Group.Read.All",
+      "SecurityEvents.Read.All"
+    ]
+  },
+  "remediationStatusOverride": {
+    "statusMatch": "COMPLIANT|CAPABILITY_AVAILABLE",
+    "effect": "Get-SMB1001RemediationTemplate uses -match. NON_COMPLIANT and PARTIALLY_COMPLIANT also match COMPLIANT, so a failing result still receives the no-change text below. Objects in these files are the switch text, captured with status GAP.",
+    "primaryFix": "No immediate remediation required. Maintain current configuration and continue monitoring for drift.",
+    "userImpact": "No immediate end-user impact expected while control remains compliant.",
+    "effort": 10,
+    "rollback": "Not applicable while no remediation change is being applied.",
+    "manualOrReviewUserImpact": "Validation step required before enforcement: {StatusReason}"
+  },
+  "controlCount": 13,
+  "controls": [
+    {
+      "id": "1.4.0.0",
+      "name": "Enable Automatic Software Updates (Patching)",
+      "levels": [
+        "1.4.0.0"
+      ],
+      "domain": 1,
+      "intent": "Enforce timely OS patching and update ring configuration for supported platforms.",
+      "intentKey": "1.4.0.0_Windows_Updates",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "1.4.0.0_Windows_Updates",
+      "exporterCheckName": "Enable Automatic Software Updates (Patching)",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "1.4.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "deviceConfiguration.displayName",
+          "expected": [
+            "*Update*",
+            "*Patch*",
+            "*SMB1001-1.4*"
+          ],
+          "comparison": "contains",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "PowerShell -like. Deferral days, automaticUpdateMode, and install time are stored and not compared."
+        },
+        {
+          "name": "configurationPolicy name",
+          "expected": [
+            "*Update*",
+            "*Patch*",
+            "*SMB1001-1.4*"
+          ],
+          "comparison": "contains",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/configurationPolicies with fallback https://graph.microsoft.com/beta/deviceManagement/configurationPolicies",
+          "notes": "Matches Name or DisplayName. PowerShell -like."
+        },
+        {
+          "name": "windowsUpdateForBusinessConfiguration",
+          "expected": null,
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/windowsUpdateForBusinessConfigurations with fallback https://graph.microsoft.com/beta/deviceManagement/windowsUpdateForBusinessConfigurations",
+          "notes": "Every Windows Update for Business configuration is included, with no name filter and no deferral or deadline comparison."
+        },
+        {
+          "name": "combined update policies",
+          "expected": 1,
+          "comparison": ">=",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations; GET https://graph.microsoft.com/v1.0/deviceManagement/configurationPolicies with fallback https://graph.microsoft.com/beta/deviceManagement/configurationPolicies; GET https://graph.microsoft.com/v1.0/deviceManagement/windowsUpdateForBusinessConfigurations with fallback https://graph.microsoft.com/beta/deviceManagement/windowsUpdateForBusinessConfigurations",
+          "notes": "The gate is a count of matching objects. No property value inside the object is required. A check that only proves something exists is recorded with comparison >= and expected 1. COMPLIANT when the count is at least 1; NON_COMPLIANT otherwise. The three sources are added together."
+        }
+      ],
+      "requiredPermissions": [
+        "DeviceManagementConfiguration.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Create Windows Update ring policies with automatic installation and deadlines, then assign to all production devices."
+        ],
+        "portalPath": "Intune > Devices > Windows updates > Update rings > Create",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 1.4 Update Ring",
+          "description": "Automatic security and quality updates",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 40,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Users may see forced restart notifications according to update deadlines."
+      },
+      "discrepancies": [
+        "Remediation asks for automatic installation and deadlines. Deadlines are stored when present and not compared."
+      ]
+    },
+    {
+      "id": "1.8.0.0",
+      "name": "Encrypt Important Data at Rest",
+      "levels": [
+        "1.8.0.0"
+      ],
+      "domain": 1,
+      "intent": "Require disk encryption and recovery key governance for managed endpoints.",
+      "intentKey": "1.8.0.0_BitLocker_Encryption",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "1.8.0.0_BitLocker_Encryption",
+      "exporterCheckName": "Encrypt Important Data at Rest",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "1.8.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "@odata.type",
+          "expected": "#microsoft.graph.windows10EndpointProtectionConfiguration",
+          "comparison": "equals",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "Selection filter."
+        },
+        {
+          "name": "displayName",
+          "expected": [
+            "*BitLocker*",
+            "*Encrypt*",
+            "*SMB1001-1.8*"
+          ],
+          "comparison": "contains",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "PowerShell -like. System, fixed, and removable drive policies, encryptionMethod, and recoveryOptions are stored and not compared. The *Encrypt* pattern also matches unrelated display names."
+        },
+        {
+          "name": "matching BitLocker policies",
+          "expected": 1,
+          "comparison": ">=",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "The gate is a count of matching objects. No property value inside the object is required. A check that only proves something exists is recorded with comparison >= and expected 1. COMPLIANT when the count is at least 1; NON_COMPLIANT otherwise."
+        }
+      ],
+      "requiredPermissions": [
+        "DeviceManagementConfiguration.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Assign BitLocker disk-encryption policy to all managed Windows devices with recovery key escrow enabled."
+        ],
+        "portalPath": "Intune > Endpoint security > Disk encryption > Create policy",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 1.8 BitLocker Baseline",
+          "description": "Require BitLocker and escrow recovery keys",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 30,
+        "rollback": "Unassign the BitLocker policy from target groups and restore previous encryption configuration.",
+        "userImpact": "End users may be prompted for a recovery key on next reboot after policy enforcement."
+      },
+      "discrepancies": [
+        "Remediation requires recovery key escrow. The check does not read escrow settings. Device isEncrypted is counted only in the optional device inventory, not here."
+      ]
+    },
+    {
+      "id": "1.11.0.0",
+      "name": "User Application Hardening",
+      "levels": [
+        "1.11.0.0"
+      ],
+      "domain": 1,
+      "intent": "Apply secure browser configuration baselines and risky feature restrictions.",
+      "intentKey": "1.11.0.0_Browser_Hardening",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "1.11.0.0_Browser_Hardening",
+      "exporterCheckName": "User Application Hardening (Edge)",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "1.11.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "displayName",
+          "expected": [
+            "*Edge*",
+            "*Browser*",
+            "*SMB1001-1.11*"
+          ],
+          "comparison": "contains",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "PowerShell -like. edgeBlockSideloadingExtensions, edgeRequireSmartScreen, edgeBlockPopups, edgeBlockAccessToAboutFlags, edgeDisableFirstRunPage, edgeBlockLiveTileDataCollection, and SmartScreen shell settings are stored and not compared."
+        },
+        {
+          "name": "recommendedSettings",
+          "expected": [
+            "Enable SmartScreen",
+            "Block suspicious extensions",
+            "Enable Enhanced Security mode",
+            "Set Edge as default PDF viewer"
+          ],
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "Static strings written into the export. They are not compared to a policy value."
+        },
+        {
+          "name": "matching browser policies",
+          "expected": 1,
+          "comparison": ">=",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "The gate is a count of matching objects. No property value inside the object is required. A check that only proves something exists is recorded with comparison >= and expected 1. COMPLIANT when the count is at least 1; REVIEW_REQUIRED otherwise."
+        }
+      ],
+      "requiredPermissions": [
+        "DeviceManagementConfiguration.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Deploy browser hardening baseline for Microsoft Edge including SmartScreen and extension restrictions."
+        ],
+        "portalPath": "Intune > Devices > Configuration profiles > Create profile (Settings catalog)",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 1.11 Edge Hardening",
+          "description": "Harden browser security settings",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 35,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Browser behavior and extension installation may be more restrictive for users."
+      },
+      "discrepancies": []
+    },
+    {
+      "id": "2.2.0.0",
+      "name": "Remove Local Admin Rights from Standard Users",
+      "levels": [
+        "2.2.0.0"
+      ],
+      "domain": 2,
+      "intent": "Minimize local admin rights and enforce least-privilege device administration.",
+      "intentKey": "2.2.0.0_Local_Admin_Restrictions",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "2.2.0.0_Local_Admin_Restrictions",
+      "exporterCheckName": "Remove Local Admin Rights from Standard Users",
+      "alignment": "EXACT",
+      "alignmentNote": "Exporter check directly targets this SMB1001:2026 control.",
+      "supportsOfficialControlId": "2.2.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "displayName",
+          "expected": [
+            "*Admin*",
+            "*SMB1001-2.2*"
+          ],
+          "comparison": "contains",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "PowerShell -like. The *Admin* pattern matches any policy whose name contains Admin. Settings are stored and not compared. The export also stores PrimaryControl Azure AD Join (automatic local admin removal). That mechanism is not tested."
+        },
+        {
+          "name": "matching local-admin policies",
+          "expected": 1,
+          "comparison": ">=",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "The gate is a count of matching objects. No property value inside the object is required. A check that only proves something exists is recorded with comparison >= and expected 1. COMPLIANT when the count is at least 1; REVIEW_REQUIRED otherwise."
+        }
+      ],
+      "requiredPermissions": [
+        "DeviceManagementConfiguration.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Implement local admin restrictions with endpoint privilege management or local users/groups policy."
+        ],
+        "portalPath": "Intune > Endpoint security > Account protection > Create policy",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 2.2 Local Admin Restriction",
+          "description": "Remove standard users from local administrators",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1",
+          "Microsoft Intune Suite (for EPM optional)"
+        ],
+        "effort": 45,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Standard users will lose local admin rights and must request elevation for admin tasks."
+      },
+      "discrepancies": [
+        "Both scripts use this name filter. The device script adds -ErrorAction Stop on the device-configuration request."
+      ]
+    },
+    {
+      "id": "2.7.0.0",
+      "name": "Secure VPN Access with MFA",
+      "levels": [
+        "2.7.0.0"
+      ],
+      "domain": 2,
+      "intent": "Ensure device compliance policies are defined and evaluated for access decisions.",
+      "intentKey": "2.7.0.0_Device_Compliance",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "2.7.0.0_Device_Compliance",
+      "exporterCheckName": "Configure Device Compliance Policies",
+      "alignment": "NONE",
+      "alignmentNote": "Device compliance posture is useful context but is not a direct match to SMB1001 2.7.0.0 (VPN MFA).",
+      "supportsOfficialControlId": null,
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "device compliance policies",
+          "expected": 1,
+          "comparison": ">=",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceCompliancePolicies",
+          "notes": "The gate is a count of matching objects. No property value inside the object is required. A check that only proves something exists is recorded with comparison >= and expected 1. COMPLIANT when the count is at least 1; NON_COMPLIANT otherwise. AdditionalProperties are stored and not compared."
+        },
+        {
+          "name": "@odata.type platform bucket",
+          "expected": [
+            "*windows*",
+            "*ios*",
+            "*android*",
+            "*macos*"
+          ],
+          "comparison": "contains",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceCompliancePolicies",
+          "notes": "PowerShell -like, used only to count Windows, iOS, Android, and macOS policies. A platform count is not required."
+        }
+      ],
+      "requiredPermissions": [
+        "DeviceManagementConfiguration.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Create and assign device compliance policies per platform and use them in Conditional Access grants."
+        ],
+        "portalPath": "Intune > Devices > Compliance policies > Create policy",
+        "script": {
+          "@odata.type": "#microsoft.graph.windows10CompliancePolicy",
+          "displayName": "SMB1001 2.7 Device Compliance Baseline",
+          "description": "Platform compliance requirements",
+          "scheduledActionsForRule": [
+            {
+              "ruleName": "PasswordRequired",
+              "scheduledActionConfigurations": [
+                {
+                  "actionType": "block",
+                  "gracePeriodHours": 0
+                }
+              ]
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 35,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Non-compliant devices may lose access to corporate resources until remediated."
+      },
+      "discrepancies": [
+        "Catalog name is Secure VPN Access with MFA. Alignment is NONE. No VPN setting is read. Remediation text is device compliance because the switch matches 2.7.0.0*.",
+        "Both scripts use the same existence gate."
+      ]
+    },
+    {
+      "id": "2.8.0.0",
+      "name": "Implement Privileged Access Management (PIM/Key Vault)",
+      "levels": [
+        "2.8.0.0"
+      ],
+      "domain": 2,
+      "intent": "Govern enrollment pathways and enforce secure device onboarding.",
+      "intentKey": "2.8.0.0_Device_Enrollment",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "2.8.0.0_Device_Enrollment",
+      "exporterCheckName": "Device Registration & Enrollment",
+      "alignment": "NONE",
+      "alignmentNote": "Device enrollment controls are not a direct implementation of SMB1001 2.8.0.0 (PIM/Key Vault privileged access).",
+      "supportsOfficialControlId": null,
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "device enrollment configurations",
+          "expected": 1,
+          "comparison": ">=",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceEnrollmentConfigurations",
+          "notes": "The gate is a count of matching objects. No property value inside the object is required. A check that only proves something exists is recorded with comparison >= and expected 1. COMPLIANT when the count is at least 1; REVIEW_REQUIRED otherwise. SupportedPlatforms Windows, iOS, Android, and macOS is a static list. platformBlocked is not read. The remediation template sets platformBlocked false for those four platforms. That value is not a check."
+        }
+      ],
+      "requiredPermissions": [
+        "DeviceManagementConfiguration.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Configure enrollment restrictions and secure onboarding profiles for all supported platforms."
+        ],
+        "portalPath": "Intune > Devices > Enroll devices > Enrollment restrictions",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceEnrollmentPlatformRestrictionConfiguration",
+          "displayName": "SMB1001 2.8 Enrollment Restriction Baseline",
+          "description": "Secure enrollment guardrails",
+          "platformRestriction": {
+            "windowsRestriction": {
+              "platformBlocked": false
+            },
+            "iosRestriction": {
+              "platformBlocked": false
+            },
+            "androidRestriction": {
+              "platformBlocked": false
+            },
+            "macOSRestriction": {
+              "platformBlocked": false
+            }
+          }
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 30,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Unsupported or non-compliant devices may be blocked from enrollment."
+      },
+      "discrepancies": [
+        "Catalog name is Implement Privileged Access Management (PIM/Key Vault). Alignment is NONE. No PIM or Key Vault request is made."
+      ]
+    },
+    {
+      "id": "2.9.0.0",
+      "name": "Restrict User Permissions (Least Privilege)",
+      "levels": [
+        "2.9.0.0"
+      ],
+      "domain": 2,
+      "intent": "Apply baseline restriction policies that reduce endpoint attack surface.",
+      "intentKey": "2.9.0.0_Device_Restrictions",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "2.9.0.0_Device_Restrictions",
+      "exporterCheckName": "Intune Device Restrictions",
+      "alignment": "RELATED",
+      "alignmentNote": "Device restriction baselines support least-privilege outcomes but do not fully represent entitlement governance requirements.",
+      "supportsOfficialControlId": "2.9.0.0",
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "@odata.type",
+          "expected": [
+            "*DeviceRestriction*",
+            "#microsoft.graph.windows10GeneralConfiguration",
+            "#microsoft.graph.iosGeneralDeviceConfiguration",
+            "#microsoft.graph.androidGeneralDeviceConfiguration"
+          ],
+          "comparison": "contains",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "First pattern is -like. The other three are -eq. Settings are stored and not compared."
+        },
+        {
+          "name": "matching restriction policies",
+          "expected": 1,
+          "comparison": ">=",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "The gate is a count of matching objects. No property value inside the object is required. A check that only proves something exists is recorded with comparison >= and expected 1. COMPLIANT when the count is at least 1; REVIEW_REQUIRED otherwise."
+        }
+      ],
+      "requiredPermissions": [
+        "DeviceManagementConfiguration.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Deploy baseline device restriction policies to reduce endpoint attack surface."
+        ],
+        "portalPath": "Intune > Devices > Configuration profiles > Create profile (Device restrictions)",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 2.9 Device Restriction Baseline",
+          "description": "Least-privilege endpoint restrictions",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 30,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Some local device features may be disabled by policy."
+      },
+      "discrepancies": [
+        "Catalog name is Restrict User Permissions (Least Privilege). Alignment is RELATED and says device restrictions do not fully represent entitlement governance."
+      ]
+    },
+    {
+      "id": "2.10.0.0",
+      "name": "Implement Account Lockout Policies",
+      "levels": [
+        "2.10.0.0"
+      ],
+      "domain": 2,
+      "intent": "Implement centralized mobile/device management policy governance.",
+      "intentKey": "2.10.0.0_Mobile_Device_Management",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "2.10.0.0_Mobile_Device_Management",
+      "exporterCheckName": "Mobile Device Management (iOS/Android)",
+      "alignment": "NONE",
+      "alignmentNote": "Mobile device management configuration is not a direct mapping to SMB1001 2.10.0.0 account lockout policy requirements.",
+      "supportsOfficialControlId": null,
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "@odata.type",
+          "expected": [
+            "*ios*",
+            "*android*"
+          ],
+          "comparison": "contains",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "PowerShell -like. iOS and Android counts are informational. Settings are stored and not compared."
+        },
+        {
+          "name": "matching mobile device configurations",
+          "expected": 1,
+          "comparison": ">=",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "The gate is a count of matching objects. No property value inside the object is required. A check that only proves something exists is recorded with comparison >= and expected 1. COMPLIANT when the count is at least 1; REVIEW_REQUIRED otherwise."
+        }
+      ],
+      "requiredPermissions": [
+        "DeviceManagementConfiguration.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Deploy iOS and Android MDM baseline policies with security requirements and app protections."
+        ],
+        "portalPath": "Intune > Devices > iOS/iPadOS or Android > Configuration profiles",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 2.10 Mobile Device Baseline",
+          "description": "iOS/Android security management baseline",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 40,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Mobile users may need to re-enroll devices or accept stricter security constraints."
+      },
+      "discrepancies": [
+        "Catalog name is Implement Account Lockout Policies. Alignment is NONE. Neither script reads a lockout threshold, duration, or observation window.",
+        "Remediation for 2.10.0.0 is an iOS and Android MDM baseline, matching the check rather than the catalog name."
+      ]
+    },
+    {
+      "id": "2.11.0.0",
+      "name": "Enforce Email Security (Anti-Spam, Anti-Malware)",
+      "levels": [
+        "2.11.0.0"
+      ],
+      "domain": 2,
+      "intent": "Manage app deployment/protection policy controls for managed application data.",
+      "intentKey": "2.11.0.0_Application_Management",
+      "automated": true,
+      "assessmentMode": "existence",
+      "exporterCheckId": "2.11.0.0_Application_Management",
+      "exporterCheckName": "Application Management & Protection Policies",
+      "alignment": "NONE",
+      "alignmentNote": "Exporter app-management checks do not directly map to SMB1001 2.11.0.0 email security controls.",
+      "supportsOfficialControlId": null,
+      "inOfficialCatalog": true,
+      "settings": [
+        {
+          "name": "managed app policies",
+          "expected": 1,
+          "comparison": ">=",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceAppManagement/managedAppPolicies",
+          "notes": "The gate is a count of matching objects. No property value inside the object is required. A check that only proves something exists is recorded with comparison >= and expected 1. COMPLIANT when the count is at least 1; REVIEW_REQUIRED otherwise. SupportedApps Microsoft 365 Apps, Managed Apps, and MAM-enabled apps is a static list. Policy settings are stored and not compared. The remediation template for managed apps sets managedBrowserToOpenLinksRequired true for Outlook on iOS. That value is not a check."
+        }
+      ],
+      "requiredPermissions": [
+        "DeviceManagementApps.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Create managed app protection policies for Microsoft 365 and approved business apps."
+        ],
+        "portalPath": "Intune > Apps > App protection policies > Create policy",
+        "script": {
+          "@odata.type": "#microsoft.graph.iosManagedAppProtection",
+          "displayName": "SMB1001 2.11 App Protection Baseline",
+          "description": "Managed app data protection controls",
+          "apps": [
+            {
+              "mobileAppIdentifier": {
+                "@odata.type": "#microsoft.graph.iosMobileAppIdentifier",
+                "bundleId": "com.microsoft.office.outlook"
+              }
+            }
+          ],
+          "managedBrowserToOpenLinksRequired": true
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 35,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Copy/paste and data transfer between managed and unmanaged apps may be restricted."
+      },
+      "discrepancies": [
+        "Catalog name is Enforce Email Security (Anti-Spam, Anti-Malware). Alignment is NONE. Email cmdlets are not called from this control. They run under 1.7.0.0.",
+        "Remediation for 2.11.0.0 is app protection, matching the check rather than the catalog name."
+      ]
+    },
+    {
+      "id": "A.AllConfigurationPolicies",
+      "name": "All configuration policy sources",
+      "levels": [
+        "A.AllConfigurationPolicies"
+      ],
+      "domain": null,
+      "intent": "Maintain complete visibility of endpoint configuration policy estate.",
+      "intentKey": "AllConfigurationPolicies",
+      "automated": false,
+      "assessmentMode": "inventory",
+      "exporterCheckId": "A.AllConfigurationPolicies",
+      "exporterCheckName": "All configuration policy sources",
+      "alignment": "NONE",
+      "alignmentNote": "Not an official catalog control. Included so the check is not dropped.",
+      "supportsOfficialControlId": null,
+      "inOfficialCatalog": false,
+      "settings": [
+        {
+          "name": "deviceConfigurations",
+          "expected": null,
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "Counted. No required count."
+        },
+        {
+          "name": "configurationPolicies",
+          "expected": null,
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/configurationPolicies with fallback https://graph.microsoft.com/beta/deviceManagement/configurationPolicies",
+          "notes": "Counted. No required count."
+        },
+        {
+          "name": "intents",
+          "expected": null,
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/intents with fallback https://graph.microsoft.com/beta/deviceManagement/intents",
+          "notes": "Counted. No required count."
+        },
+        {
+          "name": "groupPolicyConfigurations",
+          "expected": null,
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/groupPolicyConfigurations with fallback https://graph.microsoft.com/beta/deviceManagement/groupPolicyConfigurations",
+          "notes": "Counted. No required count."
+        }
+      ],
+      "requiredPermissions": [
+        "DeviceManagementConfiguration.Read.All"
+      ],
+      "remediation": {
+        "steps": [],
+        "portalPath": null,
+        "script": null,
+        "licence": [],
+        "effort": null,
+        "rollback": null,
+        "userImpact": null
+      },
+      "discrepancies": [
+        "Both scripts collect this inventory. It does not set ComplianceStatus."
+      ]
+    },
+    {
+      "id": "A.DeviceHealthScripts",
+      "name": "Device health scripts",
+      "levels": [
+        "A.DeviceHealthScripts"
+      ],
+      "domain": null,
+      "intent": "Use proactive remediation scripts to maintain endpoint hygiene and drift correction.",
+      "intentKey": "DeviceHealthScripts",
+      "automated": false,
+      "assessmentMode": "existence",
+      "exporterCheckId": "A.DeviceHealthScripts",
+      "exporterCheckName": "Device health scripts",
+      "alignment": "NONE",
+      "alignmentNote": "Not an official catalog control. Included so the check is not dropped.",
+      "supportsOfficialControlId": null,
+      "inOfficialCatalog": false,
+      "settings": [
+        {
+          "name": "deviceHealthScripts",
+          "expected": null,
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceHealthScripts with fallback https://graph.microsoft.com/beta/deviceManagement/deviceHealthScripts",
+          "notes": "RunAsAccount and EnforceSignatureCheck are stored and not compared. A failure is recorded as not available or requires additional permissions. No ComplianceStatus is set."
+        }
+      ],
+      "requiredPermissions": [
+        "DeviceManagementConfiguration.Read.All"
+      ],
+      "remediation": {
+        "steps": [],
+        "portalPath": null,
+        "script": null,
+        "licence": [],
+        "effort": null,
+        "rollback": null,
+        "userImpact": null
+      },
+      "discrepancies": [
+        "Both scripts collect this inventory."
+      ]
+    },
+    {
+      "id": "A.DeviceInventory",
+      "name": "Managed device inventory",
+      "levels": [
+        "A.DeviceInventory"
+      ],
+      "domain": null,
+      "intent": "Maintain accurate managed device inventory and compliance visibility.",
+      "intentKey": "DeviceInventory",
+      "automated": false,
+      "assessmentMode": "inventory",
+      "exporterCheckId": "A.DeviceInventory",
+      "exporterCheckName": "Managed device inventory",
+      "alignment": "NONE",
+      "alignmentNote": "Not an official catalog control. Included so the check is not dropped.",
+      "supportsOfficialControlId": null,
+      "inOfficialCatalog": false,
+      "settings": [
+        {
+          "name": "managedDevices",
+          "expected": null,
+          "comparison": "exists",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/managedDevices",
+          "notes": "Without -IncludeCompliance the export stores TotalDevices only. With the switch, devices are classified and not failed: operatingSystem equals Windows, like iOS*, equals Android, or like macOS*; complianceState equals compliant, noncompliant, or unknown. None of those values is an SMB1001 pass/fail gate."
+        },
+        {
+          "name": "servicePlanName",
+          "expected": "^INTUNE|MICROSOFT_INTUNE",
+          "comparison": "matches",
+          "source": "GET https://graph.microsoft.com/v1.0/subscribedSkus?$select=skuPartNumber,servicePlans",
+          "notes": "Get-SMB1001TenantDiagnostics also requires provisioningStatus equals Success before IntuneServicePlanEnabled is true. This is diagnostics, not a control gate."
+        }
+      ],
+      "requiredPermissions": [
+        "DeviceManagementManagedDevices.Read.All",
+        "Organization.Read.All"
+      ],
+      "remediation": {
+        "steps": [
+          "Create and assign a policy that implements {ControlName}."
+        ],
+        "portalPath": "Microsoft Intune admin center > Endpoint security / Devices > Create or edit policy and assign to target groups",
+        "script": {
+          "@odata.type": "#microsoft.graph.deviceConfiguration",
+          "displayName": "SMB1001 {ExporterCheckId} Remediation",
+          "description": "Remediation template for {ControlName}",
+          "settings": [
+            {
+              "settingDefinitionId": "placeholder.setting.id",
+              "valueJson": "{}"
+            }
+          ],
+          "assignments": [
+            {
+              "target": {
+                "@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"
+              }
+            }
+          ]
+        },
+        "licence": [
+          "Microsoft Intune Plan 1"
+        ],
+        "effort": 45,
+        "rollback": "Remove or unassign the remediation policy from target groups, then sync impacted devices.",
+        "userImpact": "Targeted users/devices may receive new security controls and may be prompted to restart or re-authenticate."
+      },
+      "discrepancies": [
+        "Both scripts collect inventory. The Intune service-plan test exists only in the main script's tenant diagnostics."
+      ]
+    },
+    {
+      "id": "A.WindowsHelloForBusiness",
+      "name": "Windows Hello for Business",
+      "levels": [
+        "A.WindowsHelloForBusiness"
+      ],
+      "domain": null,
+      "intent": "Apply secure passwordless identity controls where Windows Hello is in scope.",
+      "intentKey": "WindowsHelloForBusiness",
+      "automated": false,
+      "assessmentMode": "existence",
+      "exporterCheckId": "A.WindowsHelloForBusiness",
+      "exporterCheckName": "Windows Hello for Business",
+      "alignment": "NONE",
+      "alignmentNote": "Not an official catalog control. Included so the check is not dropped.",
+      "supportsOfficialControlId": null,
+      "inOfficialCatalog": false,
+      "settings": [
+        {
+          "name": "@odata.type",
+          "expected": "#microsoft.graph.windowsIdentityProtectionConfiguration",
+          "comparison": "equals",
+          "source": "GET https://graph.microsoft.com/v1.0/deviceManagement/deviceConfigurations",
+          "notes": "Matching policies are counted and their AdditionalProperties are stored. No Windows Hello setting is compared, and this block does not set ComplianceStatus."
+        }
+      ],
+      "requiredPermissions": [
+        "DeviceManagementConfiguration.Read.All"
+      ],
+      "remediation": {
+        "steps": [],
+        "portalPath": null,
+        "script": null,
+        "licence": [],
+        "effort": null,
+        "rollback": null,
+        "userImpact": null
+      },
+      "discrepancies": [
+        "Both scripts use this filter."
+      ]
+    }
+  ]
+}
